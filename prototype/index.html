@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buyer webinar CRM</title>
+<meta name="claude:search" content="A small CRM for running home-buyer webinars: a pipeline board from registered to appointment conducted, a webinar schedule with attendance check-off, a contacts list with pre-class assessment answers and automations that send text, email and WhatsApp follow-up sequences for each stage. Bold white layout with subway-line stage colours. Includes a full multi-day reminder countdown by text, email and WhatsApp, and automatic no-show tagging. Similar to a GoHighLevel opportunities pipeline with workflows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0b0d12,#eef1f6);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e3e6eb,#252b35);--panel:light-dark(#f5f6f8,#161b23);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a;--black:light-dark(#0b0d12,#eef1f6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px);font-weight:800}
+h2{font-size:22px;font-weight:800;margin-bottom:12px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);font-weight:600}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:400}
+header{border-bottom:6px solid var(--ink);padding:16px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.top p{margin:4px 0 0;color:var(--mute)}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav a{flex:none;padding:10px 14px;text-decoration:none;color:var(--mute);font-weight:600;border-radius:10px 10px 0 0}
+nav a.on{background:var(--ink);color:var(--bg)}
+main{padding:24px max(4vw,16px) 48px;max-width:1400px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.warn{background:light-dark(#fff6dc,#2a2410);border-left:6px solid var(--amber);padding:12px 14px;border-radius:8px;margin:0 0 20px;font-size:15px}
+/* metro line */
+.metro{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:8px 0 32px}
+.stn{position:relative;padding-top:34px;padding-right:8px}
+.stn::before{content:"";position:absolute;left:0;right:0;top:10px;height:10px;background:var(--c)}
+.stn:first-child::before{left:12px}.stn:last-child::before{right:auto;width:16px}
+.stn::after{content:"";position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--bg);border:7px solid var(--c)}
+.stn b{display:block;font-size:clamp(30px,5vw,52px);font-weight:800;line-height:1}
+.stn span{display:block;font-size:14px;font-weight:600;margin-top:6px}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 40px;margin-bottom:32px}
+.kpis div b{display:block;font-size:32px;font-weight:800;line-height:1.1}
+.kpis div span{color:var(--mute);font-size:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+.msg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.msg:last-child{border-bottom:0}
+.chip{display:inline-block;font-size:13px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--c,var(--blue));color:#fff;white-space:nowrap}
+.chip.tm{background:var(--panel);color:var(--ink);border:1.5px dashed var(--ink)}.chip.em{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.msg small{color:var(--mute);font-size:13px}
+.msg p{margin:2px 0 0;font-size:15px;grid-column:2}
+/* board */
+.scroll{overflow-x:auto}
+.board{display:grid;grid-template-columns:repeat(7,minmax(230px,1fr));gap:12px;min-height:60vh;padding-bottom:8px}
+.col{background:var(--panel);border-radius:12px;border-top:8px solid var(--c);padding:10px;display:flex;flex-direction:column;gap:8px}
+.col.over{outline:3px dashed var(--c)}
+.col h3{font-size:15px;font-weight:800}
+.col small{color:var(--mute);font-size:13px}.col small b{color:var(--ink);margin-left:8px}.side{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:24px}.side .col{min-height:0}
+.pc{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;text-align:left;font-weight:400;min-height:0;width:100%}
+.pc b{display:block}
+.pc span{display:block;font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;padding:8px}
+/* tables */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.tools input{max-width:320px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px}
+td{padding:10px 8px;border-bottom:1px solid var(--line)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--panel)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
+/* webinars */
+.wb{border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.wb header{all:unset;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.roster{margin-top:12px}
+.rr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.rr div:last-child{display:flex;gap:6px;flex-wrap:wrap}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+/* follow-ups */
+.stage{border-left:10px solid var(--c);padding:4px 0 4px 16px;margin-bottom:28px}
+.step{display:grid;grid-template-columns:90px 110px 130px minmax(0,1fr);gap:8px;margin:10px 0;align-items:start}
+.step textarea{grid-column:1/-1}
+.step .rm{justify-self:end}
+@media(max-width:600px){.step{grid-template-columns:1fr 1fr}.metro{grid-template-columns:minmax(0,1fr);gap:0}.stn{padding:0 0 18px 46px;min-height:62px}.stn::before{left:10px!important;right:auto!important;top:0;bottom:0;width:10px!important;height:auto}.stn:first-child::before{top:14px}.stn:last-child::before{bottom:auto;height:16px}.stn b{font-size:30px}}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);max-height:92vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+.dh{padding:16px 18px;border-top:10px solid var(--c,var(--blue));display:flex;justify-content:space-between;gap:8px;align-items:center}
+.db{padding:0 18px 18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9}
+#toast button{min-height:32px;background:transparent;color:var(--bg);border-color:var(--bg)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Buyer webinar CRM</h1><p id="sub">Registrations, attendance and every follow-up text in one place.</p></div>
+    <div class="row" style="margin:0"><button id="addC" class="pri">Add registrant</button></div>
+  </div>
+  <nav id="nav">
+    <a href="#dashboard">Dashboard</a><a href="#pipeline">Pipeline</a><a href="#webinars">Webinars</a><a href="#contacts">Contacts</a><a href="#automations">Automations</a>
+  </nav>
+</header>
+<main id="main"><p class="note">Loading…</p></main>
+
+<dialog id="dlg"></dialog>
+<div id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script>
+{
+const STAGES=[
+ {id:'invited',name:'Invited (reactivation)',c:'#ff6a3d',side:1},
+ {id:'reg',name:'Registered For Upcoming Webinar',c:'var(--blue)'},
+ {id:'noshow',name:'Did Not Attend Webinar',c:'var(--red)'},
+ {id:'nobook',name:'Attended Webinar & Did Not Book',c:'var(--amber)'},
+ {id:'booked',name:'Attended & Booked',c:'var(--green)'},
+ {id:'done',name:'Appointment Conducted',c:'#7b61ff',stop:1},
+ {id:'progress',name:'Deal In Progress',c:'#00a3b4',stop:1},
+ {id:'closed',name:'Deal Closed',c:'var(--black)',stop:1},
+ {id:'dnd',name:'DND / unsubscribed',c:'#8a8f98',stop:1,side:1}];
+const LATE=['done','progress','closed'];
+const SG=Object.fromEntries(STAGES.map(s=>[s.id,s]));
+const AQ=[
+ ['timeline','When are you planning to purchase a new home?',['0-3 months','3-6 months','6-12 months','12+ months','Just exploring']],
+ ['looking','Have you started looking at homes?',['Yes','No']],
+ ['lender','Have you spoken with a lender?',['Yes','No']],
+ ['areas','Which areas or neighborhoods are you interested in?'],
+ ['motive','What is motivating you to buy?'],
+ ['question','What is your biggest question about buying a home right now?'],
+ ['live','Do you plan to attend the class live?',['Yes','No','Not sure']]];
+const H=60,D=1440,CH={sms:'Text',email:'Email',whatsapp:'WhatsApp',team:'Team alert'};
+const DEFAULT_SEQ={sender:'Justin',booking:'',city:'',stop:['stop','unsubscribe','wrong number','remove me','remove my number'],replies:[{phrase:'thank you',text:'No problem, see you there!'}],steps:[
+ {stage:'invited',anchor:'stage',off:0,ch:'sms',text:"🏡 Hey {first}, it's {sender}\n\nI've got 10 spots left for our FREE {city} Home Buyers Webinar—where you'll learn how to save thousands on your first or next home purchase.\n\n📅 When: {date} at {time}\n\n👉Please reply 'YES' to grab your seat before they're gone!"},
+ {stage:'invited',anchor:'prev',off:D,ch:'sms',text:"🚀 Hey {first}, I reached out earlier but didn't hear back—only a few spots left for the FREE {city} Home Buyers Webinar on {date}! 🏡 Unlock tips to save thousands on your next home purchase.\n👉 Reply YES now to lock in your seat!"},
+ {stage:'invited',anchor:'prev',off:D,ch:'sms',text:"Hey {first}, did you get my two last messages?\n\nThis is the last chance to grab a spot for the Free {city} Home Buyers Webinar starting {date}!\n\n🎉🏡 Don't miss out on saving thousands on your next home.\n\n👉Reply YES now to secure your seat!"},
+ {stage:'reg',anchor:'stage',off:0,cond:'invitedYes',ch:'sms',text:"Awesome! I'll be sending you reminders about the event. Can't wait to see you there!"},
+ {stage:'reg',anchor:'stage',off:0,cond:'reReg',ch:'sms',text:"Hi {first}, I just wanted you to know that you've automatically been re-enrolled for my next Home Buyers Class! I'll be sending you reminders of the event!"},
+ {stage:'reg',anchor:'stage',off:0,ch:'email',text:"Subject: Your seat is saved! {webinar}\n\nHi {first},\n\nYour seat is saved for {webinar} on {date} at {time}.\n\nIn this free class you'll learn how much home you can afford, programs that help with your down payment, and how to negotiate the best deal in today's market.\n\nYour personal join link: {join_link}\n\nSee you there,\n{sender}"},
+ {stage:'reg',anchor:'stage',off:0,ch:'sms',text:"Hi {first}, your seat is saved for {webinar} on {date} at {time}! Come with your questions - this class will save you time and money on your home purchase. - {sender}"},
+ {stage:'reg',anchor:'stage',off:0,ch:'sms',text:"Here's your personal link to join the class: {join_link} Save this text so it's easy to find!"},
+ {stage:'reg',anchor:'stage',off:0,ch:'whatsapp',text:"Hi {first}! You're confirmed for {webinar} on {date} at {time}. Join here: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:-6*D,ch:'email',text:"Subject: How buyers negotiate a better price\n\nHi {first},\n\nIn {webinar} we'll walk through the negotiation strategies our buyers use to save thousands, even in a competitive market.\n\nSave your link: {join_link}\n\n{sender}"},
+ {stage:'reg',anchor:'webinar',off:-5*D,ch:'email',text:"Subject: Financing your first home\n\nHi {first},\n\nNot sure what loan is right for you? At the class we'll compare financing options, down payment help and what lenders look for.\n\nYour link: {join_link}\n\n{sender}"},
+ {stage:'reg',anchor:'webinar',off:-4*D,ch:'email',text:"Subject: Is now a good time to buy?\n\nHi {first},\n\nWe'll cover current market trends, rates and timing so you can decide when to make your move.\n\nSee you {date} at {time}: {join_link}\n\n{sender}"},
+ {stage:'reg',anchor:'webinar',off:-3*D,ch:'sms',text:"{first}, the home buyers class is in 3 days - {date} at {time}. Your link: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:-3*D,ch:'email',text:"Subject: 3 days to go: buyer programs + inspection checklist\n\nHi {first},\n\nIn 3 days we'll share the buyer assistance programs you may qualify for and our home inspection checklist.\n\nYour link: {join_link}\n\n{sender}"},
+ {stage:'reg',anchor:'webinar',off:-2*D,ch:'email',text:"Subject: 2 days away: how to save at the closing table\n\nHi {first},\n\nThe class is in 2 days. We'll show you where buyers can save money from offer to closing.\n\nYour link: {join_link}\n\n{sender}"},
+ {stage:'reg',anchor:'webinar',off:-D,ch:'sms',text:"Hi {first}, the home buyers class is tomorrow at {time}! Reply YES to confirm you'll be there."},
+ {stage:'reg',anchor:'webinar',off:-D,ch:'email',text:"Subject: The webinar is tomorrow!\n\nHi {first},\n\n{webinar} is tomorrow at {time}. Grab a notebook and your questions.\n\nJoin here: {join_link}\n\n{sender}"},
+ {stage:'reg',anchor:'webinar',off:-D,ch:'whatsapp',text:"Reminder: {webinar} is tomorrow at {time}. Join: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:-9*H,ch:'sms',text:"The home buyers class is tonight at {time}, {first}! Here's your link: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:-9*H,ch:'email',text:"Subject: The class is tonight\n\nHi {first},\n\nWe go live tonight at {time}. See you there!\n\n{join_link}\n\n{sender}"},
+ {stage:'reg',anchor:'webinar',off:-H,ch:'sms',text:"We start in 1 hour, {first}! Find a quiet spot and have your questions ready."},
+ {stage:'reg',anchor:'webinar',off:-H,ch:'sms',text:"Your join link for tonight: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:-H,ch:'email',text:"Subject: 1 hour until we go live\n\nHi {first},\n\nWe start in 1 hour. Join here: {join_link}\n\n{sender}"},
+ {stage:'reg',anchor:'webinar',off:-H,ch:'whatsapp',text:"1 hour to go! Join here: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:-15,ch:'whatsapp',text:"We start in 15 minutes, {first}! {join_link}"},
+ {stage:'reg',anchor:'webinar',off:-10,ch:'sms',text:"We're live in 10 minutes! Tap to join: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:-10,ch:'email',text:"Subject: We're live in 10 minutes\n\nJoin now: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:0,ch:'sms',text:"The webinar is starting NOW! Join here: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:0,ch:'email',text:"Subject: We're starting now!\n\nHi {first}, we're live. Join here: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:5,ch:'sms',text:"Hi {first}, will you be joining us? We just started - it's not too late: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:5,ch:'email',text:"Subject: We're 5 minutes in\n\nHi {first}, we just got started and the best part is coming up. Join now: {join_link}"},
+ {stage:'reg',anchor:'webinar',off:9,ch:'sms',text:"It's not too late, {first}! Jump in now: {join_link}"},
+ {stage:'noshow',anchor:'stage',off:12*H,bh:1,ch:'sms',text:"Hi {first}, I understand that you couldn't attend the class. We got so many requests - I wanted to let you know that you can watch the recording here: {replay_link}"},
+ {stage:'noshow',anchor:'prev',off:5,ch:'email',text:"Subject: Hey, {first} here is the class replay!\n\nHi {first},\n\nSo many people asked for the recording, so here it is. Watch the full class replay here: {replay_link}\n\nIf anything comes up while you watch, just reply to this email - I'm happy to help.\n\n{sender}"},
+ {stage:'noshow',anchor:'prev',off:2*D,ch:'sms',text:"Did you get a chance to check out the replay yet? {replay_link}"},
+ {stage:'noshow',anchor:'prev',off:D,ch:'email',text:"Subject: Hey, {first} Here is the class replay!\n\nHi {first},\n\nSo many people asked for the recording, so here it is. Watch the full class replay here: {replay_link}\n\nIf anything comes up while you watch, just reply to this email - I'm happy to help.\n\n{sender}"},
+ {stage:'noshow',anchor:'prev',off:3*D,ch:'sms',text:"Hey, {first}. If you have a second, I would love for you to watch the replay of my webinar, and let me know if you have any questions about it! {replay_link}"},
+ {stage:'noshow',anchor:'prev',off:5,ch:'email',text:"Subject: Hey, {first} Here is the class replay!\n\nHi {first},\n\nSo many people asked for the recording, so here it is. Watch the full class replay here: {replay_link}\n\nIf anything comes up while you watch, just reply to this email - I'm happy to help.\n\n{sender}"},
+ {stage:'noshow',anchor:'prev',off:7*D,ch:'sms',text:"Here is my webinar replay link! {replay_link}"},
+ {stage:'noshow',anchor:'prev',off:5,ch:'email',text:"Subject: Hey, {first} Here is my webinar replay!\n\nHi {first},\n\nSo many people asked for the recording, so here it is. Watch the full class replay here: {replay_link}\n\nIf anything comes up while you watch, just reply to this email - I'm happy to help.\n\n{sender}"},
+ {stage:'nobook',anchor:'webinar',off:90,ch:'sms',text:"Wow what an amazing webinar {first}. I'm glad you came and hope you learned a lot. I'm looking forward to helping you achieve your housing goals."},
+ {stage:'nobook',anchor:'prev',off:0.5,ch:'sms',text:"Book a call with me for free to review your personal situation and see how much you can get approved for. Whether you're buying now, 6 months or a year from now.\n\n{booking_link}"},
+ {stage:'nobook',anchor:'prev',off:4,ch:'email',text:"Subject: {first}, Thank you for Joining!\n\nHi {first},\n\nThank you for joining {webinar}! I hope you walked away with a clearer picture of your path to owning a home.\n\nThe next step is a free 1-on-1 call where we review your personal situation and see how much you can get approved for: {booking_link}\n\n{sender}"},
+ {stage:'nobook',anchor:'prev',off:2*D,ch:'sms',text:"I thought about you today - and wanted to say thanks again for coming."},
+ {stage:'nobook',anchor:'prev',off:0,ch:'sms',text:"Don't forget - if you ever have any questions about real estate or homebuying, I'm always here to help. Feel free to book your 1-on-1 consultation with me at anytime: {booking_link}"},
+ {stage:'nobook',anchor:'prev',off:4*D,ch:'sms',text:"Hi {first}, just wanted to circle back with you as we noticed you didn't book a call yet. Could you schedule a time to speak with us? {booking_link}"},
+ {stage:'nobook',anchor:'prev',off:7*D,ch:'sms',text:"Hey {first}, just wanted to circle back to see if you had any questions about real estate or home buying. If you do, we'd be more than happy to help out! Don't hesitate to reach out to us. Looking forward to speaking with you! Book a call here {booking_link}"},
+ {stage:'nobook',anchor:'prev',off:2,ch:'email',text:"Subject: Do you have any questions, {first}?\n\nHi {first},\n\nI wanted to check in and see if any questions have come up since the class. Whether it's budget, timing or a specific neighborhood, I'm happy to help.\n\nBook a time that works for you: {booking_link}\n\n{sender}"},
+ {stage:'nobook',anchor:'prev',off:10*D,bh:1,ch:'sms',text:"Hi {first}, I hope you're doing well! I just wanted to reach out and follow up since we haven't heard from you regarding booking a call. We'd really love to speak with you, so if you have a moment, you can schedule a time that works best for you on {booking_link}\n\nThank you so much!\n{sender}"},
+ {stage:'booked',anchor:'webinar',off:90,cond:'preBooked',ch:'sms',text:"Wow what an amazing class {first}. I'm glad you came and hope you learned a lot. I'm looking forward to our scheduled consultation!"},
+ {stage:'booked',anchor:'stage',off:0.5,ch:'sms',text:"Hey {first}! Congratulations on taking the next step to homeownership! Your appointment has been confirmed for {appt_time}. I will be giving you a call, talk to you then!"},
+ {stage:'booked',anchor:'appt',off:-D,ch:'sms',text:"Hi {first}, just a quick reminder that I'll be calling you at this time tomorrow. I'm looking forward to it!"},
+ {stage:'booked',anchor:'appt',off:-H,ch:'sms',text:"I will be calling you for your scheduled consultation in an hour."},
+ {stage:'booked',anchor:'appt',off:-10,ch:'team',text:"Reminder:\nBuyer Consultation in 10 minutes with {first} {last}\n\nPhone Number: {phone}"},
+ {stage:'booked',anchor:'appt',off:-10,ch:'sms',text:"I will be giving you a call in about 10-15 minutes."}]};
+
+let db=null,mode='loading';
+const S={contacts:{},webinars:{},seq:structuredClone(DEFAULT_SEQ)};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const pad=n=>String(n).padStart(2,'0');
+const localISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const when=d=>d?d.toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const dOnly=d=>d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});
+const tOnly=d=>d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const W=c=>S.webinars[c.webinarId];
+const wStart=w=>w&&w.start?new Date(w.start):null;
+const offLabel=s=>{const a=Math.abs(s.off),u=a%D===0&&a?[a/D,'day']:a%H===0&&a?[a/H,'hour']:[a,'min'];const t=a===0?'Right away':`${u[0]} ${u[1]}${u[0]===1?'':'s'} ${s.off<0?'before':'after'}`;return a===0&&s.anchor==='stage'?'Right away':`${t} ${s.anchor==='stage'?'entering stage':s.anchor==='webinar'?'webinar start':'appointment'}`};
+
+/* ---------- storage ---------- */
+const LS='wcrm-v1';
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S.contacts=j.contacts||{};S.webinars=j.webinars||{};if(j.seq)S.seq=j.seq}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function put(col,obj){
+  if(col==='seq'){S.seq=obj}else S[col][obj.id]=obj;
+  if(db){(col==='seq'?db.doc('config/sequences').set(obj):db.doc(col+'/'+obj.id).set(obj)).catch(err)}else saveLocal();
+  render();
+}
+function del(col,id){delete S[col][id];if(db)db.doc(col+'/'+id).delete().catch(err);else saveLocal();render()}
+function err(e){toast('Could not save: '+(e&&e.message||'error'))}
+
+/* ---------- messages ---------- */
+function fill(t,c){const w=W(c),st=wStart(w),ap=c.appt?new Date(c.appt):null;
+  const m={first:c.first,last:c.last,phone:c.phone,webinar:w?w.title:'the webinar',date:st?dOnly(st):'',time:st?tOnly(st):'',join_link:w&&w.link||'(join link)',replay_link:w&&w.replay||'(replay link)',booking_link:S.seq.booking||'(booking link)',city:S.seq.city||'',sender:S.seq.sender||'our team',appt_time:ap?when(ap):'(appointment time)'};
+  return t.replace(/\{(\w+)\}/g,(x,k)=>k in m?m[k]:x)}
+function bhSnap(d){d=new Date(d);for(let i=0;i<8;i++){const w=d.getDay(),h=d.getHours();
+  if(w===0||w===6||h>=17){d.setDate(d.getDate()+1);d.setHours(9,0,0,0);continue}if(h<9){d.setHours(9,0,0,0);continue}break}return d}
+function plan(c){if(c.dnd||SG[c.stage]&&SG[c.stage].stop||c.stage==='invited'&&c.declined)return [];const st=wStart(W(c)),ap=c.appt?new Date(c.appt):null,entry=new Date(c.stageAt||c.createdAt);let prev=null;
+  return S.seq.steps.filter(s=>(s.stage===c.stage||(c.keepReg&&c.stage==='booked'&&s.stage==='reg'&&s.anchor==='webinar'))&&(!s.cond||c[s.cond])).map(s=>{const base=s.anchor==='stage'?entry:s.anchor==='prev'?(prev||entry):s.anchor==='webinar'?st:ap;
+    let at=base?new Date(base.getTime()+s.off*60000):null;if(at&&s.anchor==='webinar'&&s.stage!=='reg'&&at<entry)at=new Date(entry);if(at&&s.bh)at=bhSnap(at);if(at)prev=at;
+    return {s,at,text:fill(s.text,c)}}).filter(p=>p.s.stage===c.stage||(p.at&&p.at>=entry)).sort((a,b)=>(a.at||0)-(b.at||0))}
+function upcoming(days){const now=Date.now(),end=now+days*D*60000,out=[];
+  for(const c of Object.values(S.contacts))for(const p of plan(c))if(p.at&&p.at>=now&&p.at<=end)out.push({...p,c});
+  return out.sort((a,b)=>a.at-b.at)}
+
+/* ---------- views ---------- */
+const views={dashboard,pipeline,webinars,contacts,automations:followups,followups};
+function view(){const v=(location.hash||'#dashboard').slice(1);return views[v]?v:'dashboard'}
+function render(){
+  const v=view();
+  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+(v==='followups'?'automations':v));
+  const banner=mode==='local'?'<p class="warn">Preview mode: changes are saved only in this browser. Open the page on claude.ai to keep data in your account.</p>':mode==='failed'?'<p class="warn">Could not reach your saved data. Check your connection and reopen the page.</p>':'';
+  if(mode==='loading'){$('#main').innerHTML='<p class="note">Loading your pipeline…</p>';return}
+  $('#main').innerHTML=banner+views[v]();
+}
+function msgRow(p,showName){return `<div class="msg"><span class="chip ${p.s.ch==='email'?'em':p.s.ch==='team'?'tm':''}" style="--c:${SG[p.s.stage].c}${p.s.stage==='nobook'?';color:#000':''}">${CH[p.s.ch]||'Text'}</span><div><small>${esc(p.at?when(p.at):'Waiting on '+(p.s.anchor==='appt'?'appointment time':'webinar date'))}${showName?' · <b>'+esc(p.c.first+' '+p.c.last)+'</b>':''}${p.at&&p.c&&p.at<(p.c.stageAt||0)?' · skipped (signed up later)':p.at&&p.at<new Date()?' · time passed':''}</small></div><p>${esc(p.text.split('\n')[0])}</p></div>`}
+
+function dashboard(){
+  const cs=Object.values(S.contacts),n=id=>cs.filter(c=>c.stage===id).length;
+  const late=n('done')+n('progress')+n('closed'),att=n('nobook')+n('booked')+late,ended=att+n('noshow');
+  const next=Object.values(S.webinars).filter(w=>wStart(w)>new Date()).sort((a,b)=>wStart(a)-wStart(b))[0];
+  const up=upcoming(7);
+  if(!cs.length&&!Object.keys(S.webinars).length)return `<h2>Let's set up your first webinar</h2><p>Add a webinar date, then add the people who register. Every registrant gets the follow-up texts and emails from the <a href="#automations">Automations</a> tab, based on where they are in the pipeline.</p><div class="row"><a href="#webinars"><button class="pri" tabindex="-1">Add a webinar</button></a><button id="demo">Fill with sample people</button></div>`;
+  return `<div class="metro">${STAGES.filter(s=>!s.side).map(s=>`<div class="stn" style="--c:${s.c}"><b>${n(s.id)}</b><span>${esc(s.name)}</span></div>`).join('')}</div>
+  <div class="kpis"><div><b>${cs.length}</b><span>Total registrants</span></div><div><b>${ended?Math.round(att/ended*100)+'%':'–'}</b><span>Show-up rate</span></div><div><b>${att?Math.round((n('booked')+late)/att*100)+'%':'–'}</b><span>Attendees who booked</span></div><div><b>${late}</b><span>Appointments held</span></div><div><b>${n('closed')}</b><span>Deals closed</span></div><div><b>${cs.filter(c=>c.dnd).length}</b><span>Unsubscribed (DND)</span></div></div>
+  <div class="grid2"><div>${(()=>{const calls=cs.filter(c=>c.stage==='booked'&&c.appt&&new Date(c.appt)>new Date(Date.now()-H*60000)).sort((a,b)=>new Date(a.appt)-new Date(b.appt)).slice(0,6);return calls.length?`<h2>Upcoming calls</h2>${calls.map(c=>`<button class="pc" data-id="${esc(c.id)}" style="margin-bottom:8px;border-left:6px solid var(--green)"><b>${esc(when(new Date(c.appt)))}</b><span>${esc(c.first+' '+c.last)} · ${esc(c.phone)}</span></button>`).join('')}<div style="height:20px"></div>`:''})()}<h2>Next webinar</h2>${next?`<div class="card"><b style="font-size:20px">${esc(next.title)}</b><p style="margin:4px 0">${esc(when(wStart(next)))}</p><p class="note">${cs.filter(c=>c.webinarId===next.id).length} registered</p></div>`:'<p class="note">No upcoming webinar. <a href="#webinars">Add one</a>.</p>'}
+  <h2 style="margin-top:28px">New pre-class assessments</h2>${(()=>{const as=cs.filter(c=>c.assess).sort((a,b)=>b.assess.at-a.assess.at).slice(0,6);return as.length?as.map(c=>`<button class="pc" data-id="${esc(c.id)}" style="margin-bottom:8px"><b>${esc(c.first+' '+c.last)}</b><span>${esc([c.assess.timeline&&'Buying in '+c.assess.timeline,c.assess.lender&&'Lender: '+c.assess.lender,c.assess.live&&'Attending live: '+c.assess.live].filter(Boolean).join(' · '))}</span>${c.assess.question?`<span>Asks: ${esc(c.assess.question)}</span>`:''}</button>`).join(''):'<p class="note">None yet. Open a contact to enter their answers.</p>'})()}</div>
+  <div><h2>Automated messages going out this week</h2>${up.length?up.slice(0,12).map(p=>msgRow(p,1)).join('')+(up.length>12?`<p class="note">and ${up.length-12} more</p>`:''):'<p class="note">Nothing scheduled in the next 7 days.</p>'}</div></div>`}
+
+function pipeline(){const cs=Object.values(S.contacts);
+  return `<p class="note" style="margin:0 0 12px">Drag a card to another column, or tap it to change its stage. Moving a card starts that stage's follow-ups. Anyone still in Registered 1 hour after their webinar starts moves to Did not attend on their own.</p><div class="scroll"><div class="board">${STAGES.filter(s=>!s.side).map(s=>col(s,cs)).join('')}</div></div>${(()=>{const sd=STAGES.filter(s=>s.side&&cs.some(c=>c.stage===s.id));return sd.length?`<h2 style="margin-top:28px">Outside the pipeline</h2><div class="side">${sd.map(s=>col(s,cs)).join('')}</div>`:''})()}`}
+const money=v=>(+v||0).toLocaleString(undefined,{style:'currency',currency:'USD'});
+function col(s,cs){const list=cs.filter(c=>c.stage===s.id).sort((a,b)=>(b.stageAt||0)-(a.stageAt||0));
+  return `<section class="col" data-stage="${s.id}" style="--c:${s.c}"><h3>${esc(s.name)}</h3><small>${list.length} ${list.length===1?'opportunity':'opportunities'}<b>${money(list.reduce((t,c)=>t+(+c.value||0),0))}</b></small>${list.map(c=>{const nx=plan(c).find(p=>p.at&&p.at>=new Date());return `<button class="pc" draggable="true" data-id="${esc(c.id)}"><b>${esc(c.first+' '+c.last)}</b><span>${esc(c.phone)}${+c.value?' · '+esc(money(c.value)):''}</span>${c.dnd?'<span><b style="display:inline;color:var(--red)">Do not disturb</b></span>':''}${c.stage==='invited'?`<span><b style="display:inline;color:#ff6a3d">${c.declined?'Not interested':'Waiting for reply'}</b></span>`:''}${c.reReg&&c.stage==='reg'?'<span><b style="display:inline;color:var(--blue)">Re-registered lead</b></span>':''}${c.assess?`<span><b style="display:inline;color:var(--green)">Assessment in</b> · ${esc(c.assess.timeline||'')}</span>`:''}${nx?`<span>Next: ${(CH[nx.s.ch]||'Text').toLowerCase()} ${esc(when(nx.at))}</span>`:''}</button>`}).join('')||'<div class="empty">No one here yet</div>'}</section>`}
+
+function webinars(){const ws=Object.values(S.webinars).sort((a,b)=>wStart(b)-wStart(a)),now=new Date();
+  const def=new Date();def.setDate(def.getDate()+7);def.setHours(18,30,0,0);
+  return `<h2>Add a webinar</h2><form id="wf" class="form"><label>Title<input id="wt" required value="First-Time Home Buyer Webinar"></label><label>Date and time<input id="wd" type="datetime-local" required value="${localISO(def)}"></label><label>Join link (Zoom, etc.)<input id="wl" type="url" placeholder="https://"></label><label>Replay link<input id="wr" type="url" placeholder="https://"></label><button class="pri">Add webinar</button></form>
+  <h2 style="margin-top:32px">Your webinars</h2>${ws.length?ws.map(w=>{const rs=Object.values(S.contacts).filter(c=>c.webinarId===w.id),past=wStart(w)<now;
+  return `<div class="wb"><header><div><b style="font-size:19px">${esc(w.title)}</b><div class="note" style="margin:0">${esc(when(wStart(w)))} · ${rs.length} registered${past?' · ended':''}</div></div><div class="row" style="margin:0">${(()=>{if(past)return '';const ns=Object.values(S.contacts).filter(c=>c.stage==='noshow'&&!c.dnd);const pl=Object.values(S.contacts).filter(c=>!c.dnd&&(c.stage==='nobook'||(c.stage==='invited'&&c.webinarId!==w.id)));return (ns.length?`<button class="sm" data-reenroll="${esc(w.id)}">Re-enroll ${ns.length} no-show${ns.length>1?'s':''}</button>`:'')+(pl.length?`<button class="sm" data-invite="${esc(w.id)}">Invite ${pl.length} past lead${pl.length>1?'s':''}</button>`:'')})()}<button class="sm" data-addto="${esc(w.id)}">Add registrant</button><button class="sm" data-delw="${esc(w.id)}">Delete</button></div></header>
+  ${rs.length?`<div class="roster">${past?'<p class="note">After the webinar, mark who showed up. Each tap moves them in the pipeline and starts the right follow-ups.</p>':''}${rs.map(c=>`<div class="rr"><div><span class="dot" style="--c:${SG[c.stage].c}"></span>${esc(c.first+' '+c.last)} <span class="note">${esc(SG[c.stage].name)}</span></div><div>${[['noshow','No-show'],['nobook','Attended'],['booked','Booked a call']].map(([id,l])=>`<button class="sm" data-mark="${esc(c.id)}" data-to="${id}" ${c.stage===id||(id==='nobook'&&c.attended)?'disabled':''}>${l}</button>`).join('')}</div></div>`).join('')}</div>`:''}</div>`}).join(''):'<p class="note">No webinars yet.</p>'}`}
+
+function contacts(){const q=(window._q||'').toLowerCase();
+  const cs=Object.values(S.contacts).filter(c=>!q||(c.first+' '+c.last+' '+c.phone+' '+c.email).toLowerCase().includes(q)).sort((a,b)=>b.createdAt-a.createdAt);
+  return `<div class="tools"><input id="q" type="search" placeholder="Search name, phone or email" value="${esc(window._q||'')}"><span class="note" style="margin:0">${cs.length} contacts</span></div>
+  ${cs.length?`<table class="stack"><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Webinar</th><th>Stage</th><th>Assessment</th></tr></thead><tbody>${cs.map(c=>`<tr class="click" data-id="${esc(c.id)}"><td><b>${esc(c.first+' '+c.last)}</b></td><td>${esc(c.phone)}</td><td>${esc(c.email)}</td><td>${esc(W(c)?when(wStart(W(c))):'')}</td><td><span class="dot" style="--c:${SG[c.stage].c}"></span>${esc(SG[c.stage].name)}</td><td>${c.assess?esc(c.assess.timeline||'Submitted'):''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">No contacts match.</p>'}`}
+
+function followups(){
+  return `<p class="warn">These messages are scheduled here, but nothing is actually sent yet. Connecting a texting service (such as Twilio) and an email sender is the next build step.</p>
+  <h2>Settings</h2><div class="form" style="margin-bottom:28px"><label>Sign texts as<input id="sender" value="${esc(S.seq.sender)}"></label><label>Your city (for {city})<input id="city" value="${esc(S.seq.city||'')}" placeholder="e.g. Dallas"></label><label>Booking link for calls<input id="booking" type="url" placeholder="https://" value="${esc(S.seq.booking)}"></label></div>
+  <p class="note" style="margin-bottom:20px">Fill-ins you can use: {first} {last} {webinar} {date} {time} {join_link} {replay_link} {booking_link} {appt_time} {sender} {city}</p>
+  <section class="stage" style="--c:#8a8f98"><h2>Unsubscribe / DND</h2><p style="margin:0 0 8px">If a reply you log contains any of these words, the contact is marked <b>Do not disturb</b>, moved to <b>DND / unsubscribed</b>, and every message stops. Moving a card to that column, or ticking Do not disturb on a contact, does the same. To resume messages, untick it on their contact.</p><label>Stop words, separated by commas<input id="stopw" value="${esc(stopWords().join(', '))}"></label></section>
+  <section class="stage" style="--c:var(--mute)"><h2>Auto-replies</h2><p style="margin:0 0 8px">When a reply you log contains a phrase, this text goes back right away.</p>${rules().map((r,i)=>`<div class="step" data-r="${i}" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto"><label>If reply contains<input data-rk="phrase" value="${esc(r.phrase)}"></label><label>Send this text<input data-rk="text" value="${esc(r.text)}"></label><button class="sm" data-rmrule="${i}" style="align-self:end">Remove</button></div>`).join('')}<button class="sm" data-addrule="1">Add an auto-reply</button></section>
+  <section class="stage" style="--c:var(--mute)"><h2>Reactivation invite</h2><p style="margin:0">Use <b>Send webinar invite</b> on a contact, or <b>Invite past leads</b> on an upcoming webinar (invites everyone in Attended &amp; did not book). They move to <b>Invited</b> and get up to 3 invite texts a day apart. Paste their reply on their contact: "yes", "sure", "I'm in" and similar register them and send the confirmation text; anything else marks them not interested. No reply 1 day after the last text marks them not interested.</p></section>
+  <section class="stage" style="--c:var(--mute)"><h2>Call booked</h2><p style="margin:0">Enter a <b>Call / appointment time</b> on a contact and save. They move to <b>Attended &amp; booked</b>, a note with the call time is added, "please book" messages stop, and the confirmation and reminders under <b>Attended &amp; booked</b> start, including a 10-minute team alert. If they're registered for an upcoming webinar, they keep getting its reminders too.</p></section>
+  <section class="stage" style="--c:var(--mute)"><h2>Re-register for next webinar</h2><p style="margin:0">Use <b>Re-register for next webinar</b> on a contact, or <b>Re-enroll no-shows</b> on an upcoming webinar. Their old messages stop, a note is added, they're marked <b>Re-registered lead</b>, they get the re-enrolled text below (first message under Registered), and the full Registered countdown starts for the new date.</p></section>
+  <section class="stage" style="--c:var(--mute)"><h2>Pre-class assessment submitted</h2><p style="margin:0">When a registrant's assessment answers are saved on their contact: they're marked <b>Assessment in</b>, their answers stay on their record, and they appear under <b>New pre-class assessments</b> on the dashboard so your team can review them before class. Sending the answers to your portal and emailing your team will switch on once email sending is connected.</p></section>
+  ${STAGES.map(st=>st.stop?`<section class="stage" style="--c:${st.c}"><h2>${esc(st.name)}</h2><p style="margin:0">All automations stop. Once someone reaches this stage, no more texts, emails or reminders go out from any stage.</p></section>`:`<section class="stage" style="--c:${st.c}"><h2>${esc(st.name)}</h2>${S.seq.steps.map((s,i)=>s.stage!==st.id?'':`<div class="step" data-i="${i}">
+  ${stepCtl(s,i)}<textarea data-k="text" aria-label="Message">${esc(s.text)}</textarea></div>`).join('')}<button class="sm" data-addstep="${st.id}">Add a message</button></section>`).join('')}
+  <div class="row"><button id="resetseq">Restore default messages</button></div>`}
+function stepCtl(s,i){const a=Math.abs(s.off),[num,unit]=a&&a%D===0?[a/D,'d']:a&&a%H===0?[a/H,'h']:[a,'m'];
+  const anchors=s.stage==='reg'?[['stage+','after signing up'],['webinar-','before webinar start'],['webinar+','after webinar start']]:s.stage==='booked'?[['stage+','after booking'],['appt-','before appointment']]:[['stage+','after entering stage']];if(s.stage!=='reg')anchors.push(['webinar+','after webinar start']);anchors.push(['prev+','after previous message']);const cur=s.anchor+(s.anchor==='stage'||s.anchor==='prev'||s.off>=0&&s.anchor!=='appt'?'+':'-');
+  return `<input type="number" min="0" data-k="num" value="${num}" aria-label="Amount"><select data-k="unit" aria-label="Unit">${[['m','minutes'],['h','hours'],['d','days']].map(([v,l])=>`<option value="${v}" ${v===unit?'selected':''}>${l}</option>`).join('')}</select>
+  <select data-k="anchor" aria-label="Timing">${anchors.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('')}</select>
+  <div style="display:flex;gap:8px;justify-content:space-between"><select data-k="ch" aria-label="Channel" style="max-width:120px"><option value="sms" ${s.ch==='sms'?'selected':''}>Text</option><option value="email" ${s.ch==='email'?'selected':''}>Email</option><option value="whatsapp" ${s.ch==='whatsapp'?'selected':''}>WhatsApp</option><option value="team" ${s.ch==='team'?'selected':''}>Team alert</option></select><button class="sm rm" data-rm="${i}" aria-label="Remove message">Remove</button></div>
+  ${s.cond==='preBooked'?'<p class="note" style="grid-column:1/-1;margin:0">Only for people who had already booked a call before they attended the webinar.</p>':s.cond==='reReg'?'<p class="note" style="grid-column:1/-1;margin:0">Only for people who were re-registered for a new webinar.</p>':''}<label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:400"><input type="checkbox" data-k="bh" ${s.bh?'checked':''} style="width:20px;min-height:20px;margin:0">Only send Monday to Friday, 9 AM to 5 PM</label>`}
+
+/* ---------- contact dialog ---------- */
+function openContact(id,webinarId){
+  const now=Date.now(),ws=Object.values(S.webinars).sort((a,b)=>wStart(a)-wStart(b));
+  const upcomingW=ws.find(w=>wStart(w)>new Date());
+  const c=id?{...S.contacts[id]}:{id:uid(),first:'',last:'',phone:'',email:'',webinarId:webinarId||(upcomingW&&upcomingW.id)||'',stage:'reg',stageAt:now,createdAt:now,appt:'',notes:''};
+  const isNew=!id,dlg=$('#dlg');
+  dlg.style.setProperty('--c',SG[c.stage].c);
+  dlg.innerHTML=`<form method="dialog" id="cf"><div class="dh" style="--c:${SG[c.stage].c}"><h2 style="margin:0">${isNew?'Add registrant':esc(c.first+' '+c.last)}</h2><button type="button" id="dx" aria-label="Close">Close</button></div><div class="db">
+  <div class="form"><label>First name<input id="f1" required value="${esc(c.first)}"></label><label>Last name<input id="f2" value="${esc(c.last)}"></label><label>Mobile phone<input id="f3" type="tel" required value="${esc(c.phone)}"></label><label>Email<input id="f4" type="email" value="${esc(c.email)}"></label>
+  <label>Webinar<select id="f5"><option value="">None</option>${ws.map(w=>`<option value="${esc(w.id)}" ${w.id===c.webinarId?'selected':''}>${esc(w.title+' – '+when(wStart(w)))}</option>`).join('')}</select></label>
+  <label>Stage<select id="f6">${STAGES.map(s=>`<option value="${s.id}" ${s.id===c.stage?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+  <label>Deal value ($)<input id="fval" type="number" min="0" step="1" inputmode="decimal" value="${esc(c.value||'')}"></label>
+  <label>Call / appointment time<input id="f7" type="datetime-local" value="${esc(c.appt)}"></label>
+  ${isNew?'':`<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600;align-self:center"><input type="checkbox" id="fdnd" ${c.dnd?'checked':''} style="width:22px;min-height:22px;margin:0">Do not disturb (unsubscribed)</label>`}</div>
+  <label style="margin-top:12px">Notes<textarea id="f8">${esc(c.notes)}</textarea></label>
+  <details style="margin-top:14px" ${c.assess?'open':''}><summary style="font-weight:800;cursor:pointer;min-height:32px">Pre-class assessment ${c.assess?'· submitted '+esc(when(new Date(c.assess.at))):'· not submitted'}</summary>
+  <div class="form" style="margin-top:8px">${AQ.map(([k,q,opts])=>{const v=c.assess&&c.assess[k]||'';return opts?`<label>${esc(q)}<select id="a_${k}"><option value=""></option>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`:`<label>${esc(q)}<textarea id="a_${k}" style="min-height:60px">${esc(v)}</textarea></label>`}).join('')}</div></details>
+  <div class="row"><button class="pri">${isNew?'Add':'Save'}</button>${isNew?'':'<button type="button" id="dd">Delete</button>'}${!isNew&&!c.dnd&&upcomingW&&!(c.stage==='reg'&&c.webinarId===upcomingW.id)?'<button type="button" id="rereg">Re-register for next webinar</button>':''}${!isNew&&!c.dnd&&upcomingW&&c.stage!=='invited'&&!(c.stage==='reg'&&c.webinarId===upcomingW.id)?'<button type="button" id="inv">Send webinar invite</button>':''}</div>
+  ${isNew?'':`<div class="card" style="margin-top:14px">${(c.log||[]).length?`<h3 style="font-size:17px;margin-bottom:6px">Conversation</h3>${c.log.slice(-8).map(m=>`<div class="msg"><span class="chip ${m.dir==='in'?'em':''}">${m.dir==='in'?'Them':m.auto?'Auto-reply':'You'}</span><div><small>${esc(when(new Date(m.at)))}</small></div><p>${esc(m.text)}</p></div>`).join('')}`:''}
+  <label style="margin-top:8px">${c.stage==='invited'&&!c.declined?'Did they reply to the invite? Paste their text':'Log a reply they sent'}<input id="reply" placeholder="Paste their text"></label><div class="row" style="margin-top:8px"><button type="button" id="logreply" class="pri">Log reply</button>${c.stage==='invited'&&!c.declined?'<button type="button" id="saidno">Mark not interested</button>':''}</div></div>`}${c.stage==='invited'&&c.declined?'<p class="note">Not interested in webinar. Invite messages stopped.</p>':''}
+  ${isNew?'':`<h3 style="margin:22px 0 4px;font-size:17px">Follow-ups for this stage</h3>${plan(c).map(p=>`${msgRow({...p,c})}<div style="text-align:right"><button type="button" class="sm" data-copy="${esc(p.text)}">Copy text</button></div>`).join('')||(c.dnd?'<p class="note">No messages go out: this contact is on Do not disturb.</p>':'<p class="note">No follow-ups set for this stage.</p>')}`}
+  </div></form>`;
+  dlg.showModal();
+  $('#dx').onclick=()=>dlg.close();
+  $('#cf').onsubmit=e=>{e.preventDefault();
+    const st=$('#f6').value,o={...c,first:$('#f1').value.trim(),last:$('#f2').value.trim(),phone:$('#f3').value.trim(),email:$('#f4').value.trim(),webinarId:$('#f5').value,appt:$('#f7').value,notes:$('#f8').value,value:+$('#fval').value||0};
+    const as={};for(const [k] of AQ)as[k]=$('#a_'+k).value.trim();
+    if(Object.values(as).some(Boolean)){o.assess={...as,at:c.assess&&c.assess.at||Date.now()};if(!c.assess)setTimeout(()=>toast('Assessment saved. Team alert added to the dashboard.'),300)}
+    if(st!==c.stage){o.stage=st;o.stageAt=Date.now()}
+    const dn=$('#fdnd');if(dn){if(dn.checked&&!c.dnd)Object.assign(o,dndOn(o,'turned on by hand'),st!==c.stage&&st!=='dnd'?{stage:st}:{});
+      else if(!dn.checked&&c.dnd){o.dnd=false;o.notes=(o.notes?o.notes+'\n':'')+'DND turned off.';if(o.stage==='dnd'){o.stage=o.prevStage&&o.prevStage!=='dnd'?o.prevStage:'nobook';o.stageAt=Date.now()}}}
+    if(o.appt&&o.appt!==c.appt){const at=new Date(o.appt);o.notes=(o.notes?o.notes+'\n':'')+'Call scheduled for '+when(at)+'.';
+      if(st===c.stage&&c.stage!=='booked'&&!LATE.includes(c.stage)){const w=W(o);o.keepReg=c.stage==='reg'&&!!w&&wStart(w)>new Date();o.stage='booked';o.stageAt=Date.now();setTimeout(()=>toast(o.first+' booked for '+when(at)+'. Confirmation and reminders scheduled.'),300)}}
+    if(o.stage!=='booked')o.keepReg=false;
+    put('contacts',o);dlg.close();toast(isNew?'Registrant added':'Saved')};
+  if(!isNew)$('#dd').onclick=()=>{const old=S.contacts[c.id];del('contacts',c.id);dlg.close();toast('Contact deleted',()=>put('contacts',old))};
+  const iv=$('#inv');if(iv)iv.onclick=()=>{const old={...S.contacts[c.id]};invite(c.id,upcomingW);dlg.close();setTimeout(()=>toast(c.first+' invited to '+when(wStart(upcomingW)),()=>put('contacts',old)),50)};
+  const lr=$('#logreply');if(lr)lr.onclick=()=>{const v=$('#reply').value;if(!v.trim())return $('#reply').focus();const old={...S.contacts[c.id]};const r=logReply(c.id,v);dlg.close();setTimeout(()=>toast([r.dnd?c.first+' asked to stop ("'+r.dnd+'"). Unsubscribed, all messages stopped':'',r.invite==='yes'?c.first+' said yes and is registered':r.invite==='no'?'Logged as not interested':'Reply logged',r.auto?'Auto-reply: "'+r.auto+'"':''].filter(Boolean).join('. '),()=>put('contacts',old)),50)};
+  const sn=$('#saidno');if(sn)sn.onclick=()=>{const old={...S.contacts[c.id]};logReply(c.id,'no');dlg.close();setTimeout(()=>toast('Logged as not interested',()=>put('contacts',old)),50)};
+  const rr=$('#rereg');if(rr)rr.onclick=()=>{const old={...S.contacts[c.id]};reRegister(c.id,upcomingW);dlg.close();setTimeout(()=>toast(c.first+' re-enrolled for '+when(wStart(upcomingW)),()=>put('contacts',old)),50);return;toast(c.first+' registered for '+when(wStart(upcomingW)))};
+  for(const b of dlg.querySelectorAll('[data-copy]'))b.onclick=()=>navigator.clipboard.writeText(b.dataset.copy).then(()=>toast('Copied'),()=>toast('Copy blocked by the browser'));
+}
+const dnaNote=c=>(c.notes?c.notes+'\n':'')+'Did Not Attend Webinar'+(wStart(W(c))?' ('+wStart(W(c)).toLocaleDateString()+')':'')+'.';
+const YES=['yes','ya','yup','yep','yeah','sure','ok','okay',"i'm in",'im in','absolutely','y','count me in','definitely','of course'];
+const isYes=t=>{t=t.trim().toLowerCase().replace(/[!.\s]+$/,'');return YES.includes(t)||/\b(yes|sure)\b/.test(t)};
+function invite(id,w){const c=S.contacts[id];if(!c||!w)return;moving.delete(id);
+  put('contacts',{...c,webinarId:w.id,stage:'invited',stageAt:Date.now(),declined:false,invitedYes:false,reReg:false,attended:false,preBooked:false,keepReg:false,notes:(c.notes?c.notes+'\n':'')+'Invited to webinar: '+when(wStart(w))+'.'})}
+const rules=()=>S.seq.replies||DEFAULT_SEQ.replies;
+const stopWords=()=>S.seq.stop||DEFAULT_SEQ.stop;
+const dndOn=(c,why)=>({...c,dnd:true,stage:'dnd',prevStage:c.stage==='dnd'?c.prevStage:c.stage,stageAt:Date.now(),keepReg:false,notes:(c.notes?c.notes+'\n':'')+'Unsubscribed / DND on'+(why?' ('+why+')':'')+'.'});
+function logReply(id,text){const c=S.contacts[id];if(!c)return {};const now=Date.now(),t=text.trim();let o={...c,log:[...(c.log||[]),{at:now,dir:'in',text:t}]},res={};
+  const sw=stopWords().find(w=>w&&t.toLowerCase().includes(w.toLowerCase()));
+  if(sw){res.dnd=sw;put('contacts',dndOn(o,'replied "'+t+'"'));return res}
+  if(c.stage==='invited'&&!c.declined){res.invite=isYes(t)?'yes':'no';
+    if(res.invite==='yes')o={...o,stage:'reg',stageAt:now,invitedYes:true,declined:false,notes:(o.notes?o.notes+'\n':'')+'Replied "'+t+'" to webinar invite. Registered.'};
+    else o={...o,declined:true,notes:(o.notes?o.notes+'\n':'')+'Replied "'+t+'". Not interested in Webinar.'}}
+  const r=rules().find(r=>r.phrase&&t.toLowerCase().includes(r.phrase.toLowerCase()));
+  if(r){res.auto=fill(r.text,o);o.log.push({at:now+1,dir:'out',auto:1,text:res.auto})}
+  put('contacts',o);return res}
+function reRegister(id,w){const c=S.contacts[id];if(!c||!w)return;moving.delete(id);
+  put('contacts',{...c,webinarId:w.id,stage:'reg',stageAt:Date.now(),reReg:true,invitedYes:false,attended:false,preBooked:false,notes:(c.notes?c.notes+'\n':'')+'Lead has automatically been re-enrolled for next webinar ('+wStart(w).toLocaleDateString()+').'})}
+const attNote=c=>(c.notes?c.notes+'\n':'')+'Attended Webinar.';
+function setStage(id,st){const c=S.contacts[id];if(!c)return;const old={...c};
+  if(st==='nobook'&&c.stage==='booked'){if(c.attended)return;put('contacts',{...c,attended:true,preBooked:true,keepReg:false,notes:attNote(c)});return toast(`${c.first} attended. Already booked, so they stay in Attended & booked.`,()=>put('contacts',old))}
+  if(c.stage===st)return;
+  if(st==='dnd'){put('contacts',dndOn(c,'moved to DND stage'));return toast(c.first+' unsubscribed. All messages stopped.',()=>put('contacts',old))}
+  const att=(st==='nobook'||st==='booked'||LATE.includes(st))&&!c.attended?{attended:true,notes:attNote(c)}:{};
+  put('contacts',{...c,stage:st,stageAt:Date.now(),keepReg:false,...att,...(st==='noshow'?{notes:dnaNote(c)}:{})});toast(`${c.first} moved to ${SG[st].name}`+(c.dnd?'. Still on Do not disturb, so no messages go out.':''),()=>put('contacts',old));if(st==='booked'&&!c.appt)openContact(id)}
+
+let tt,undoFn;
+function toast(m,undo){$('#tmsg').textContent=m;undoFn=undo;$('#tundo').style.display=undo?'':'none';$('#toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('#toast').style.display='none',5000)}
+$('#tundo').onclick=()=>{undoFn&&undoFn();$('#toast').style.display='none'};
+
+/* ---------- events ---------- */
+$('#addC').onclick=()=>openContact();
+const main=$('#main');
+main.addEventListener('click',e=>{const t=e.target.closest('button,tr.click');if(!t)return;const d=t.dataset;
+  if(t.matches('.pc')||t.matches('tr.click'))return openContact(d.id);
+  if(d.mark)return setStage(d.mark,d.to);
+  if(d.addto)return openContact(null,d.addto);
+  if(d.invite){const w=S.webinars[d.invite],pl=Object.values(S.contacts).filter(c=>!c.dnd&&(c.stage==='nobook'||(c.stage==='invited'&&c.webinarId!==w.id))),olds=pl.map(c=>({...c}));pl.forEach(c=>invite(c.id,w));return toast(`${pl.length} invited to ${when(wStart(w))}`,()=>olds.forEach(o=>put('contacts',o)))}
+  if(d.reenroll){const w=S.webinars[d.reenroll],ns=Object.values(S.contacts).filter(c=>c.stage==='noshow'&&!c.dnd),olds=ns.map(c=>({...c}));ns.forEach(c=>reRegister(c.id,w));return toast(`${ns.length} re-enrolled for ${when(wStart(w))}`,()=>olds.forEach(o=>put('contacts',o)))}
+  if(d.delw){const w=S.webinars[d.delw];del('webinars',w.id);return toast('Webinar deleted',()=>put('webinars',w))}
+  if(d.addrule){return put('seq',{...S.seq,replies:[...rules(),{phrase:'',text:''}]})}
+  if(d.rmrule){const old=S.seq,rs=[...rules()];rs.splice(+d.rmrule,1);put('seq',{...S.seq,replies:rs});return toast('Auto-reply removed',()=>put('seq',old))}
+  if(d.addstep){const seq=structuredClone(S.seq);seq.steps.push({stage:d.addstep,anchor:'stage',off:D,ch:'sms',text:'Hi {first}, '});return put('seq',seq)}
+  if(d.rm){const seq=structuredClone(S.seq),old=S.seq;seq.steps.splice(+d.rm,1);put('seq',seq);return toast('Message removed',()=>put('seq',old))}
+  if(t.id==='resetseq'){const old=S.seq;put('seq',{...structuredClone(DEFAULT_SEQ),sender:S.seq.sender,booking:S.seq.booking});return toast('Default messages restored',()=>put('seq',old))}
+  if(t.id==='demo')return demo();
+});
+main.addEventListener('submit',e=>{if(e.target.id!=='wf')return;e.preventDefault();
+  put('webinars',{id:uid(),title:$('#wt').value.trim(),start:$('#wd').value,link:$('#wl').value.trim(),replay:$('#wr').value.trim()});toast('Webinar added')});
+main.addEventListener('input',e=>{if(e.target.id==='q'){window._q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(pos,pos)}});
+main.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='stopw'){return put('seq',{...S.seq,stop:t.value.split(',').map(x=>x.trim()).filter(Boolean)})}
+  if(t.id==='sender'||t.id==='booking'||t.id==='city'){return put('seq',{...S.seq,[t.id]:t.value.trim()})}
+  const rr=t.closest('[data-r]');if(rr){const rs=structuredClone(rules());rs[+rr.dataset.r][t.dataset.rk]=t.value.trim();put('seq',{...S.seq,replies:rs});return toast('Auto-reply saved')}
+  const row=t.closest('.step');if(!row)return;
+  const i=+row.dataset.i,seq=structuredClone(S.seq),s=seq.steps[i],g=k=>row.querySelector(`[data-k="${k}"]`).value;
+  const mult={m:1,h:H,d:D}[g('unit')],num=Math.max(0,+g('num')||0);
+  const an=g('anchor');s.anchor=an.slice(0,-1);s.bh=row.querySelector('[data-k="bh"]').checked?1:0;s.ch=g('ch');s.text=g('text');s.off=(an.endsWith('+')?1:-1)*num*mult;
+  put('seq',seq);toast('Follow-up saved')});
+main.addEventListener('dragstart',e=>{const c=e.target.closest('.pc');if(c)e.dataTransfer.setData('text/plain',c.dataset.id)});
+main.addEventListener('dragover',e=>{const col=e.target.closest('.col');if(col){e.preventDefault();col.classList.add('over')}});
+main.addEventListener('dragleave',e=>{const col=e.target.closest('.col');if(col&&!col.contains(e.relatedTarget))col.classList.remove('over')});
+main.addEventListener('drop',e=>{const col=e.target.closest('.col');if(!col)return;e.preventDefault();col.classList.remove('over');setStage(e.dataTransfer.getData('text/plain'),col.dataset.stage)});
+addEventListener('hashchange',render);
+
+function demo(){
+  const now=new Date(),past=new Date(now);past.setDate(past.getDate()-3);past.setHours(18,30,0,0);
+  const fut=new Date(now);fut.setDate(fut.getDate()+4);fut.setHours(18,30,0,0);
+  const w1={id:uid(),title:'First-Time Home Buyer Webinar (sample)',start:localISO(past),link:'https://zoom.us/j/sample',replay:'https://example.com/replay'};
+  const w2={id:uid(),title:'First-Time Home Buyer Webinar (sample)',start:localISO(fut),link:'https://zoom.us/j/sample',replay:''};
+  put('webinars',w1);put('webinars',w2);
+  const ppl=[['Maria','Lopez','reg',w2],['Derek','Hall','reg',w2],['Aisha','Brown','reg',w2],['Tom','Nguyen','noshow',w1],['Kelly','Price','nobook',w1],['Sam','Ortiz','nobook',w1],['Jen','Walker','booked',w1],['Chris','Young','done',w1]];
+  ppl.forEach(([f,l,st,w],i)=>{const t=Date.now()-(st==='reg'?i*3600e3:2*864e5);const ap=new Date(now);ap.setDate(ap.getDate()+1);ap.setHours(10,0,0,0);
+    put('contacts',{id:uid(),first:f,last:l+' (sample)',phone:`(555) 01${i}-23${i}${i}`,email:`${f.toLowerCase()}@example.com`,webinarId:w.id,stage:st,stageAt:t,createdAt:t,appt:st==='booked'?localISO(ap):'',notes:'',...(i%3===0?{assess:{timeline:['0-3 months','3-6 months','6-12 months'][i%3===0?i/3:0]||'3-6 months',looking:'Yes',lender:i?'Yes':'No',areas:'Close to work, good schools',motive:'Tired of renting',question:'How much do I need for a down payment?',live:'Yes',at:t}}:{})})});
+  toast('Sample people added. Delete them anytime.');
+}
+
+/* ---------- automation: no-show 1 hour after start ---------- */
+const moving=new Set();
+function autoNoShow(){if(mode!=='db'&&mode!=='local')return;const now=Date.now();
+  for(const c of Object.values(S.contacts)){const st=wStart(W(c));if(c.stage!=='reg'||!st||moving.has(c.id))continue;const due=st.getTime()+H*60000;
+    if(due<=now){moving.add(c.id);put('contacts',{...c,stage:'noshow',stageAt:due,notes:dnaNote(c)})}}
+  for(const c of Object.values(S.contacts)){if(c.stage!=='invited'||c.declined||moving.has(c.id))continue;
+    if((c.stageAt||0)+3*D*60000<=now){moving.add(c.id);put('contacts',{...c,declined:true,notes:(c.notes?c.notes+'\n':'')+'No reply. Not interested in Webinar.'})}}}
+setInterval(autoNoShow,60000);
+/* ---------- boot ---------- */
+render();
+(async()=>{
+  const C=window.claude;let got=0;
+  const fallback=()=>{if(got)return;got=1;mode='local';loadLocal();render();autoNoShow()};
+  if(!C||!C.use)return fallback();
+  const timer=setTimeout(()=>{if(!got){mode='failed';render()}},15000);
+  try{db=await C.use('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);return fallback()}
+  let n=0;const ready=()=>{if(++n>=3){got=1;clearTimeout(timer);mode='db';setTimeout(autoNoShow,0)}};
+  const sub=(col)=>db.collection(col).onSnapshot(snap=>{const m={};for(const d of snap.docs){const v=d.data();m[v.id||d.id]={...v,id:v.id||d.id}}S[col]=m;if(mode!=='db')ready();if(mode!=='loading'||n>=3)render()},()=>{mode='failed';render()});
+  sub('contacts');sub('webinars');
+  db.doc('config/sequences').onSnapshot(snap=>{if(snap.exists)S.seq=structuredClone(snap.data());if(mode!=='db')ready();if(mode==='db')render()},()=>{mode='failed';render()});
+})();
+}
+</script>
+</body>
+</html>

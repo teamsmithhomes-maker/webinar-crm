@@ -1,0 +1,12 @@
+project_id = "webinar-crm"
+
+# The scheduler and Twilio can't send a Supabase login token; each function
+# checks its own secret / Twilio signature instead.
+[functions.tick]
+verify_jwt = false
+
+[functions.twilio-inbound]
+verify_jwt = false
+
+[functions.api]
+verify_jwt = true

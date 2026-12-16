@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buyer webinar CRM</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0b0d12,#eef1f6);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e3e6eb,#252b35);--panel:light-dark(#f5f6f8,#161b23);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a;--black:light-dark(#0b0d12,#eef1f6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px);font-weight:800}
+h2{font-size:22px;font-weight:800;margin-bottom:12px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);font-weight:600}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:400}
+header{border-bottom:6px solid var(--ink);padding:16px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.top p{margin:4px 0 0;color:var(--mute)}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav a{flex:none;padding:10px 14px;text-decoration:none;color:var(--mute);font-weight:600;border-radius:10px 10px 0 0}
+nav a.on{background:var(--ink);color:var(--bg)}
+main{padding:24px max(4vw,16px) 48px;max-width:1400px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.warn{background:light-dark(#fff6dc,#2a2410);border-left:6px solid var(--amber);padding:12px 14px;border-radius:8px;margin:0 0 20px;font-size:15px}
+/* metro line */
+.metro{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:8px 0 32px}
+.stn{position:relative;padding-top:34px;padding-right:8px}
+.stn::before{content:"";position:absolute;left:0;right:0;top:10px;height:10px;background:var(--c)}
+.stn:first-child::before{left:12px}.stn:last-child::before{right:auto;width:16px}
+.stn::after{content:"";position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--bg);border:7px solid var(--c)}
+.stn b{display:block;font-size:clamp(30px,5vw,52px);font-weight:800;line-height:1}
+.stn span{display:block;font-size:14px;font-weight:600;margin-top:6px}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 40px;margin-bottom:32px}
+.kpis div b{display:block;font-size:32px;font-weight:800;line-height:1.1}
+.kpis div span{color:var(--mute);font-size:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+.msg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.msg:last-child{border-bottom:0}
+.chip{display:inline-block;font-size:13px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--c,var(--blue));color:#fff;white-space:nowrap}
+.chip.tm{background:var(--panel);color:var(--ink);border:1.5px dashed var(--ink)}.chip.em{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.msg small{color:var(--mute);font-size:13px}
+.msg p{margin:2px 0 0;font-size:15px;grid-column:2}
+/* board */
+.scroll{overflow-x:auto}
+.board{display:grid;grid-template-columns:repeat(7,minmax(230px,1fr));gap:12px;min-height:60vh;padding-bottom:8px}
+.col{background:var(--panel);border-radius:12px;border-top:8px solid var(--c);padding:10px;display:flex;flex-direction:column;gap:8px}
+.col.over{outline:3px dashed var(--c)}
+.col h3{font-size:15px;font-weight:800}
+.col small{color:var(--mute);font-size:13px}.col small b{color:var(--ink);margin-left:8px}.side{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:24px}.side .col{min-height:0}
+.pc{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;text-align:left;font-weight:400;min-height:0;width:100%}
+.pc b{display:block}
+.pc span{display:block;font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;padding:8px}
+/* tables */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.tools input{max-width:320px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px}
+td{padding:10px 8px;border-bottom:1px solid var(--line)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--panel)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
+/* webinars */
+.wb{border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.wb header{all:unset;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.roster{margin-top:12px}
+.rr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.rr div:last-child{display:flex;gap:6px;flex-wrap:wrap}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+/* follow-ups */
+.stage{border-left:10px solid var(--c);padding:4px 0 4px 16px;margin-bottom:28px}
+.step{display:grid;grid-template-columns:90px 110px 130px minmax(0,1fr);gap:8px;margin:10px 0;align-items:start}
+.step textarea{grid-column:1/-1}
+.step .rm{justify-self:end}
+@media(max-width:600px){.step{grid-template-columns:1fr 1fr}.metro{grid-template-columns:minmax(0,1fr);gap:0}.stn{padding:0 0 18px 46px;min-height:62px}.stn::before{left:10px!important;right:auto!important;top:0;bottom:0;width:10px!important;height:auto}.stn:first-child::before{top:14px}.stn:last-child::before{bottom:auto;height:16px}.stn b{font-size:30px}}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);max-height:92vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+.dh{padding:16px 18px;border-top:10px solid var(--c,var(--blue));display:flex;justify-content:space-between;gap:8px;align-items:center}
+.db{padding:0 18px 18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9}
+#toast button{min-height:32px;background:transparent;color:var(--bg);border-color:var(--bg)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Buyer webinar CRM</h1><p id="sub">Registrations, attendance and every follow-up text in one place.</p></div>
+    <div class="row" style="margin:0"><span id="who" class="note" style="margin:0;align-self:center"></span><button id="out" hidden>Sign out</button><button id="addC" class="pri" hidden>Add registrant</button></div>
+  </div>
+  <nav id="nav" hidden>
+    <a href="#dashboard">Dashboard</a><a href="#pipeline">Pipeline</a><a href="#webinars">Webinars</a><a href="#contacts">Contacts</a><a href="#automations">Automations</a>
+  </nav>
+</header>
+<main id="main"><p class="note">Loading…</p></main>
+
+<dialog id="dlg"></dialog>
+<div id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

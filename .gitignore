@@ -1,0 +1,7 @@
+node_modules/
+.deno/
+.DS_Store
+supabase/.temp/
+supabase/.branches/
+.env
+*.local.sql
