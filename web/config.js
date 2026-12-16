@@ -1,5 +1,2 @@
-// Fill these in from Supabase: Project Settings -> API.
-// Both are safe to publish: the "anon" key only allows what the database's
-// security rules allow, and those rules require a team login.
-export const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
-export const SUPABASE_ANON_KEY = 'YOUR-ANON-PUBLIC-KEY';
+export const SUPABASE_URL='https://chndmtfpunulyraesdel.supabase.co';
+export const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNobmRtdGZwdW51bHlyYWVzZGVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODA0MzAsImV4cCI6MjExMjk1NjQzMH0._DI7fzPGdLh-NiboEF5dOZ4uEupOGnz4yJHiWMRCVcc';
