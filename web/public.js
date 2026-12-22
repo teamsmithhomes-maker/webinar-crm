@@ -26,26 +26,45 @@ const busy = (f, on) => { const b = f.querySelector('button[type=submit],button:
 const contactFields = (consent) => `<div class="two"><label>First name<input name="first" required autocomplete="given-name"></label><label>Last name<input name="last" autocomplete="family-name"></label></div>
   <label>Mobile phone<input name="phone" type="tel" required autocomplete="tel" inputmode="tel"></label>
   <label>Email<input name="email" type="email" autocomplete="email"></label>
-  <label class="check"><input type="checkbox" name="consent" required><span>${esc(consent)}</span></label>
+  <label class="check"><input type="checkbox" name="consent"><span>${esc(consent)} See our <a href="privacy.html" target="_blank">Privacy Policy</a> and <a href="terms.html" target="_blank">Terms</a>.</span></label>
   <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>`;
 const formData = f => Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, k === 'consent' ? true : String(v)]));
+const footer = i => `<p class="mute" style="margin-top:32px;font-size:13px">${esc((i && i.business) || '')} · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms and Conditions</a></p>`;
 
 /* ---------- sign-up form ---------- */
+const CAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#f8b916" aria-hidden="true"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm13 7H4v10h16z"/></svg>';
+const PIN = '<svg width="20" height="22" viewBox="0 0 24 24" fill="#f8b916" aria-hidden="true"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>';
+const ord = d => d + (/1[123]$/.test(d) ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[d % 10] || 'th');
 async function register() {
   const i = await call('info');
-  brand(i);
-  document.title = (i.city ? i.city + ' ' : '') + 'Home Buyers Webinar';
-  if (!i.webinars.length) { app.innerHTML = `<h1>Free Home Buyers Webinar</h1><p>There's no class on the calendar right now. Please check back soon!</p>`; return; }
+  const area = i.city || '';
+  document.title = (area ? area + ' ' : '') + 'Home Buyer LIVE Class';
   const pick = i.webinars.find(w => w.id === qs.get('w')) || i.webinars[0];
-  app.innerHTML = `<h1>Free ${esc(i.city ? i.city + ' ' : '')}Home Buyers Webinar</h1>
-  <p>Learn how much home you can afford, the programs that help with your down payment, and how to save thousands on your first or next home.</p>
-  <form id="f">${i.webinars.length > 1 ? `<label>Choose a class<select name="webinarId">${i.webinars.map(w => `<option value="${esc(w.id)}" ${w.id === pick.id ? 'selected' : ''}>${esc(w.when)}</option>`).join('')}</select></label>` : `<div class="event"><b>${esc(pick.title)}</b>${esc(pick.when)}</div><input type="hidden" name="webinarId" value="${esc(pick.id)}">`}
-  ${contactFields(i.consent)}<p class="err" id="e" role="alert"></p><button>Save my seat</button></form>`;
+  const date = pick ? `${pick.day.replace(/(\d+)$/, (m, d) => ord(+d))} @ ${pick.time}` : 'Next class date coming soon';
+  const count = pick && pick.registered >= 10 ? `Join ${pick.registered} future homeowners who've already registered` : 'Join future homeowners getting ready to buy';
+  app.innerHTML = `<section class="hero"><div class="pill"><i></i>LIVE VIRTUAL EVENT</div>
+  <h1>${esc(area ? area + ' ' : '')}Home Buyer<br><span class="gold">LIVE Class</span></h1>
+  <p class="lead">The step-by-step blueprint to buying a home in ${esc(area ? area + "'s" : "today's")} competitive market - without overpaying or making costly mistakes.</p>
+  <div class="meta"><span>${CAL}${esc(date)}</span><span>${PIN}Online</span></div>
+  <div class="card" id="reserve"><h2>Reserve Your <span class="gold">FREE</span> Seat</h2><p class="sub">${esc(pick ? count : "Sign up and we'll let you know when the next class is scheduled")}</p>
+  <form id="f">${pick && i.webinars.length > 1 ? `<select name="webinarId" aria-label="Choose a class">${i.webinars.map(w => `<option value="${esc(w.id)}" ${w.id === pick.id ? 'selected' : ''}>${esc(w.when)}</option>`).join('')}</select>` : pick ? `<input type="hidden" name="webinarId" value="${esc(pick.id)}">` : ''}
+  <input name="name" required autocomplete="name" placeholder="Full Name" aria-label="Full name">
+  <input name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="Phone" aria-label="Mobile phone">
+  <input name="email" type="email" autocomplete="email" placeholder="Email" aria-label="Email">
+  <label class="check"><input type="checkbox" name="consent"><span>${esc(i.consent)}</span></label>
+  <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <p class="err" id="e" role="alert"></p><button>${pick ? 'Save My Spot' : 'Join the Waitlist'}</button>
+  <p class="fine">By submitting this form, you agree to the <a href="privacy.html" target="_blank">Privacy Policy</a> and <a href="terms.html" target="_blank">Terms of Service</a>.</p></form></div></section>
+  <section class="cta"><h2>Don't Miss This <span class="gold">FREE</span> Virtual Event</h2><p>Spots are filling up fast. Secure your seat now and take the first step toward owning your ${esc(area ? area + ' ' : '')}home.</p><a class="btn" href="#reserve">Reserve My FREE Seat Now</a></section>
+  <footer class="lp-foot">${esc(i.business || '')}${i.business ? ' · ' : ''}<a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></footer>`;
+  $('.cta .btn').onclick = e => { e.preventDefault(); $('#reserve').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#f [name=name]').focus({ preventScroll: true }), 400); };
   $('#f').onsubmit = async e => {
     e.preventDefault(); const f = e.target; busy(f, true); $('#e').textContent = '';
+    const d = formData(f), parts = String(d.name || '').trim().split(/\s+/);
+    d.first = parts.shift() || ''; d.last = parts.join(' '); delete d.name;
     try {
-      const r = await call('register', formData(f));
-      if (!r.c) { app.innerHTML = '<h1>You\'re registered!</h1>'; return; }
+      const r = await call('register', d);
+      if (!r.c || r.waitlist) { app.innerHTML = `<div class="done"><h1>You're on the list!</h1><p>We'll let you know as soon as the next class is scheduled.</p></div>`; return; }
       location.href = 'assessment.html?c=' + encodeURIComponent(r.c) + '&new=1' + (qs.get('embed') ? '&embed=1' : '');
     } catch (err) { $('#e').textContent = err.message; busy(f, false); }
   };
@@ -93,7 +112,7 @@ async function book() {
   app.innerHTML = `<h1>Book your free call${known ? ', ' + esc(i.first) : ''}</h1>
   <p>A ${esc(i.length)}-minute 1-on-1 call to review your situation and see how much you can get approved for. Times are shown in ${esc(i.timezone.replace(/^.*\//, '').replace(/_/g, ' '))} time.</p>
   ${i.slots.length ? `<div class="days">${Object.entries(days).map(([d, ss]) => `<div class="day"><h2>${esc(d)}</h2><div class="times">${ss.map(s => `<button type="button" data-t="${s.t}" aria-pressed="false">${esc(s.time)}</button>`).join('')}</div></div>`).join('')}</div>
-  <form id="f" hidden><div class="event" id="pick"></div>${known ? '' : contactFields(i.consent)}<p class="err" id="e" role="alert"></p><button>Confirm my call</button></form>` : '<p>No open times right now. Please check back soon.</p>'}`;
+  <form id="f" hidden><div class="event" id="pick"></div>${known ? '' : contactFields(i.consent)}<p class="err" id="e" role="alert"></p><button>Confirm my call</button></form>` : '<p>No open times right now. Please check back soon.</p>'}${footer(i)}`;
   let slot = 0;
   for (const b of app.querySelectorAll('[data-t]')) b.onclick = () => {
     for (const x of app.querySelectorAll('[data-t]')) x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
@@ -108,7 +127,32 @@ async function book() {
   };
 }
 
-const pages = { register, assessment, join, book };
+/* ---------- Privacy Policy and Terms (required for business texting) ---------- */
+function contactLine(i) { return [i.contactEmail && `email <a href="mailto:${esc(i.contactEmail)}">${esc(i.contactEmail)}</a>`, i.contactPhone && `call ${esc(i.contactPhone)}`].filter(Boolean).join(' or ') || 'reply to any of our messages'; }
+async function privacy() {
+  const i = await call('info'); brand(i); const b = esc(i.business || 'We');
+  app.innerHTML = `<h1>Privacy Policy</h1><p class="mute">${b}</p>
+  <p>This policy explains how ${b} ("we") collects and uses the information you give us when you sign up for our home buyer webinars, book a call, or otherwise contact us.</p>
+  <h2>Information we collect</h2><p>Your name, mobile phone number, email address, the answers you give on our pre-class assessment, whether you attended a class, and any messages you send us.</p>
+  <h2>How we use it</h2><p>To register you for webinars, send class and appointment reminders, share the class replay, follow up about your home-buying goals, and answer your questions. We send these by text message, WhatsApp and email.</p>
+  <h2>Text messaging</h2><p><b>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.</b> All the categories above exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties. We share information only with the service providers that deliver our messages and store our records (for example our texting, email and database providers), and only so they can provide that service.</p>
+  <h2>Your choices</h2><p>Reply STOP to any text to stop texts. Use the unsubscribe option or reply to any email to stop emails. To see, correct or delete your information, ${contactLine(i)}.</p>
+  <h2>Security</h2><p>We keep your information in access-controlled systems and only our team can see it.</p>
+  <h2>Changes</h2><p>We may update this policy and will post the new version on this page.</p>${footer(i)}`;
+}
+async function terms() {
+  const i = await call('info'); brand(i); const b = esc(i.business || 'our business');
+  app.innerHTML = `<h1>Terms and Conditions</h1><p class="mute">${b} text messaging program</p>
+  <h2>Program description</h2><p>When you sign up for a ${b} home buyer webinar or book a call and agree to receive texts, you'll get text messages about your registration, class reminders and links, the class replay, appointment confirmations and reminders, and follow-ups about buying a home.</p>
+  <h2>Message frequency</h2><p>Message frequency varies. You may get several messages in the days before a class and around a booked call.</p>
+  <h2>Cost</h2><p>Message and data rates may apply.</p>
+  <h2>Opting out</h2><p>You can cancel texts at any time. Reply <b>STOP</b> to any message. We'll send one message to confirm, and then you won't get any more texts from us. To join again, sign up again on our form.</p>
+  <h2>Help</h2><p>Reply <b>HELP</b> for help, or ${contactLine(i)}.</p>
+  <h2>Carriers</h2><p>Carriers are not liable for delayed or undelivered messages.</p>
+  <h2>Privacy</h2><p>See our <a href="privacy.html">Privacy Policy</a>.</p>${footer(i)}`;
+}
+
+const pages = { register, assessment, join, book, privacy, terms };
 const run = pages[document.body.dataset.page];
-if ((document.body.dataset.page !== 'register') && !c && document.body.dataset.page !== 'book') fail(new Error('This link is missing its code. Please use the link from your text or email.'));
+if (!['register', 'book', 'privacy', 'terms'].includes(document.body.dataset.page) && !c) fail(new Error('This link is missing its code. Please use the link from your text or email.'));
 else run().catch(fail);

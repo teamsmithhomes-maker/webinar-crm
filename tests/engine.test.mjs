@@ -136,3 +136,14 @@ test('booking a call and open slots', () => {
 test('lead stage sends nothing', () => {
   assert.deepEqual(E.plan({ id: 'c', stage: 'lead', stageAt: 0 }, { webinars: {}, settings: E.withDefaults({}) }), []);
 });
+
+test('no texting consent means emails only; no class means waitlist', () => {
+  const S = E.withDefaults({}), w = { id: 'w', title: 'Class', start: new Date(Date.now() + 3 * 864e5).toISOString() }, ctx = { webinars: { w }, settings: S };
+  const n = E.registerForm(null, { first: 'Ann', phone: '2145550100', consent: false }, w, ctx, Date.now(), 'id1');
+  assert.equal(n.noSms, true);
+  const chans = new Set(E.plan(n, ctx).map(p => p.s.ch));
+  assert.ok(chans.has('email')); assert.ok(!chans.has('sms')); assert.ok(!chans.has('whatsapp'));
+  const wl = E.registerForm(null, { first: 'Bo', phone: '2145550101', consent: true }, null, ctx, Date.now(), 'id2');
+  assert.equal(wl.stage, 'lead'); assert.ok(wl.tags.includes('waitlist')); assert.equal(wl.noSms, false);
+  assert.match(E.consentText({ ...S, business: 'Acme Realty' }), /from Acme Realty/);
+});

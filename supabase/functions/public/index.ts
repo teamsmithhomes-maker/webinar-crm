@@ -53,24 +53,30 @@ Deno.serve(async (req) => {
     const w = ctx.webinars[c.webinarId];
     return { first: c.first || '', webinar: w ? { title: w.title, when: E.when(w.start, tz) } : null, appt: c.appt ? E.when(c.appt, tz) : '', assessed: !!c.assess };
   };
-  const pageInfo = { sender: S.sender, city: S.city, timezone: tz, consent: S.consent, length: S.calendar.length };
+  const pageInfo = { sender: S.sender, city: S.city, timezone: tz, consent: E.consentText(S), length: S.calendar.length, business: S.business || S.sender, contactEmail: S.contactEmail, contactPhone: S.contactPhone };
 
   switch (body.action) {
-    case 'info':
-      return json({ ...pageInfo, webinars: upcoming.map((w: any) => ({ id: w.id, title: w.title, when: E.when(w.start, tz) })) });
+    case 'info': {
+      const counts: Record<string, number> = {};
+      if (upcoming.length) {
+        const { data } = await db.from('crm_contacts').select('data->>webinarId').in('data->>webinarId', upcoming.map((w: any) => w.id));
+        for (const r of (data ?? []) as any[]) counts[r.webinarId] = (counts[r.webinarId] || 0) + 1;
+      }
+      return json({ ...pageInfo, webinars: upcoming.map((w: any) => ({ id: w.id, title: w.title, when: E.when(w.start, tz), day: E.dOnly(w.start, tz), time: E.tOnly(w.start, tz), registered: counts[w.id] || 0 })) });
+    }
 
     case 'register': {
       if (str(body.website)) return json({ ok: true }); // honeypot: bots fill hidden fields
-      const w: any = ctx.webinars[str(body.webinarId, 40)] || upcoming[0];
-      if (!w || new Date(w.start).getTime() + E.H * 60000 < now) return json({ error: 'There is no upcoming webinar to sign up for right now.' }, 400);
-      const f = { first: str(body.first, 60), last: str(body.last, 60), phone: str(body.phone, 30), email: str(body.email, 120).toLowerCase(), consent: !!body.consent, consentText: S.consent };
+      let w: any = ctx.webinars[str(body.webinarId, 40)] || upcoming[0] || null;
+      if (w && new Date(w.start).getTime() + E.H * 60000 < now) w = upcoming[0] || null;
+      const f = { first: str(body.first, 60), last: str(body.last, 60), phone: str(body.phone, 30), email: str(body.email, 120).toLowerCase(), consent: !!body.consent, consentText: E.consentText(S) };
       if (!f.first) return json({ error: 'Please enter your first name.' }, 400);
       if (E.normalizePhone(f.phone).length < 11) return json({ error: 'Please enter a valid mobile number.' }, 400);
       if (f.email && !EMAIL.test(f.email)) return json({ error: 'Please check your email address.' }, 400);
       const old = await findOrNew(f.phone, f.email);
       const c = E.registerForm(old, f, w, ctx, now, crypto.randomUUID());
       if (old) await saveContact(db, c); else await insertContact(c);
-      return json({ ok: true, c: c.id, webinar: { title: w.title, when: E.when(w.start, tz) } });
+      return json({ ok: true, c: c.id, waitlist: !w, webinar: w ? { title: w.title, when: E.when(w.start, tz) } : null });
     }
 
     case 'contact': {
@@ -127,7 +133,7 @@ Deno.serve(async (req) => {
         if (old) {
           await saveContact(db, E.bookCall({ ...old, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)) }, appt, ctx, now));
         } else {
-          c = { id: crypto.randomUUID(), ...f, stage: 'nobook', stageAt: now, createdAt: now, attended: false, notes: '', source: 'Booking page', tags: ['booked from calendar'], consent: body.consent ? { at: now, text: S.consent } : undefined };
+          c = { id: crypto.randomUUID(), ...f, stage: 'nobook', stageAt: now, createdAt: now, attended: false, notes: '', source: 'Booking page', tags: ['booked from calendar'], consent: body.consent ? { at: now, text: E.consentText(S) } : undefined, noSms: !body.consent };
           await insertContact(E.bookCall(c, appt, ctx, now));
         }
       }

@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       if (error) return json({ error: error.message }, 500);
       for (const row of rows ?? []) {
         const c: Contact = { ...row.data, id: row.id };
-        if (c.dnd || (ch === 'email' ? !c.email : !c.phone)) { out.skipped++; continue; }
+        if (c.dnd || (ch === 'email' ? !c.email : !c.phone || c.noSms)) { out.skipped++; continue; }
         const msg = E.fill(text, c, ctx);
         const r = await sendFor(ch, c, msg, ctx);
         out[r.status]++;

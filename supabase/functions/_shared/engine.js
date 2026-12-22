@@ -107,7 +107,10 @@ export const DEFAULT_SETTINGS = {
   // Booking calendar: weekdays (0 = Sunday), hours, call length (minutes),
   // minimum notice (hours) and how many days ahead people can book.
   calendar: { days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', length: 30, notice: 4, range: 14 },
-  consent: 'I agree to receive texts and emails about this webinar and home buying. Message and data rates may apply. Reply STOP to opt out.',
+  // Business details shown on the forms and the Privacy Policy / Terms pages.
+  business: '', contactEmail: '', contactPhone: '',
+  // Texting consent wording on the forms. {business} is filled in.
+  consent: 'By checking this box, I agree to receive text messages from {business} about my webinar registration, class reminders, appointment reminders and home-buying follow-ups at the number provided. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of registering.',
   stop: ['stop', 'unsubscribe', 'wrong number', 'remove me', 'remove my number'],
   replies: [{ phrase: 'thank you', text: 'No problem, see you there!' }],
   steps: DEFAULT_STEPS,
@@ -180,6 +183,9 @@ export const wStart = w => (w && w.start ? new Date(w.start) : null);
 /** A contact's personal link to one of the public pages, e.g. join.html?c=<id>. */
 export const link = (S, page, c) => (S && S.siteUrl && c && c.id ? S.siteUrl + page + '.html?c=' + c.id : '');
 
+/** The consent wording with the business name filled in. */
+export const consentText = S => String((S && S.consent) || DEFAULT_SETTINGS.consent).replace(/\{business\}/g, (S && (S.business || S.sender)) || 'us');
+
 export function fill(t, c, ctx) {
   const tz = tzOf(ctx), S = ctx.settings || {}, w = webinarOf(c, ctx), st = wStart(w), ap = c.appt ? new Date(c.appt) : null;
   const m = {
@@ -208,7 +214,7 @@ export function plan(c, ctx) {
   const st = wStart(webinarOf(c, ctx)), ap = c.appt ? new Date(c.appt) : null, entry = new Date(c.stageAt || c.createdAt || 0);
   let prev = null;
   return steps
-    .filter(s => (s.stage === c.stage || (c.keepReg && c.stage === 'booked' && s.stage === 'reg' && s.anchor === 'webinar')) && (!s.cond || c[s.cond]))
+    .filter(s => (s.stage === c.stage || (c.keepReg && c.stage === 'booked' && s.stage === 'reg' && s.anchor === 'webinar')) && (!s.cond || c[s.cond]) && !(c.noSms && (s.ch === 'sms' || s.ch === 'whatsapp')))
     .map(s => {
       const base = s.anchor === 'stage' ? entry : s.anchor === 'prev' ? (prev || entry) : s.anchor === 'webinar' ? st : ap;
       let at = base ? new Date(base.getTime() + s.off * 60000) : null;
@@ -310,12 +316,18 @@ const BLANK = { invitedYes: false, reReg: false, attended: false, preBooked: fal
  * (matched by phone or email) or null. Returns the contact to save.
  */
 export function registerForm(old, f, w, ctx, now = Date.now(), newId = '') {
-  const when2 = when(wStart(w), tzOf(ctx));
+  const when2 = w ? when(wStart(w), tzOf(ctx)) : '';
   const base = { first: f.first || (old && old.first) || '', last: f.last || (old && old.last) || '', phone: f.phone || (old && old.phone) || '', email: f.email || (old && old.email) || '' };
   const tags = [...new Set([...((old && old.tags) || []), 'webinar registered'])];
   const consent = f.consent ? { at: now, text: f.consentText || '' } : (old && old.consent);
-  if (!old) return { id: newId, ...base, ...BLANK, webinarId: w.id, stage: 'reg', stageAt: now, createdAt: now, notes: 'Registered on the sign-up form for ' + when2 + '.', source: 'Registration form', tags, consent };
-  const o = { ...old, ...base, tags, consent, notes: addNote(old, 'Registered on the sign-up form for ' + when2 + '.') };
+  const noSms = !consent; // no texts or WhatsApp unless they ticked the texting box
+  if (!w) { // no class scheduled yet: join the waitlist
+    const wl = [...new Set([...tags, 'waitlist'])];
+    if (!old) return { id: newId, ...base, ...BLANK, webinarId: '', stage: 'lead', stageAt: now, createdAt: now, notes: 'Joined the waitlist for the next webinar.', source: 'Registration form', tags: wl, consent, noSms };
+    return { ...old, ...base, tags: wl, consent, noSms, notes: addNote(old, 'Joined the waitlist for the next webinar.') };
+  }
+  if (!old) return { id: newId, ...base, ...BLANK, webinarId: w.id, stage: 'reg', stageAt: now, createdAt: now, notes: 'Registered on the sign-up form for ' + when2 + '.', source: 'Registration form', tags, consent, noSms };
+  const o = { ...old, ...base, tags, consent, noSms, notes: addNote(old, 'Registered on the sign-up form for ' + when2 + '.') };
   if (old.dnd || LATE.includes(old.stage)) return { ...o, webinarId: w.id };
   if (old.stage === 'booked') return { ...o, webinarId: w.id, keepReg: wStart(w) > new Date(now) };
   return { ...o, ...BLANK, webinarId: w.id, stage: 'reg', stageAt: now };

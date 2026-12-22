@@ -200,9 +200,14 @@ function forms() {
   <section class="stage" style="--c:var(--green)"><h2>Pre-class assessment</h2><p style="margin:0">Shown right after someone signs up. It's also in the confirmation email as {assessment_link}. Answers appear on the contact and on the dashboard.</p></section>
   <section class="stage" style="--c:var(--amber)"><h2>Personal join link</h2><p style="margin:0">Every reminder's {join_link} is personal to that lead. When they open it from 30 minutes before class, they're marked as attended and moved to <b>Attended Webinar &amp; Did Not Book</b> on their own (or kept in Attended &amp; Booked), then sent to your Zoom link. No more marking attendance by hand. Use {zoom_link} if you want the plain meeting link.</p></section>
   <section class="stage" style="--c:#7b61ff"><h2>Booking calendar</h2><p style="margin:0">Set your hours on the <a href="#calendar">Calendar</a> tab.</p><div class="lk"><code>${esc(bookUrl())}</code><button class="sm" data-copy="${esc(bookUrl())}">Copy</button></div></section>
-  </div><div><h2>Settings for these pages</h2>
+  <section class="stage" style="--c:var(--mute)"><h2>Privacy Policy and Terms</h2><p style="margin:0 0 8px">Linked at the bottom of every form. Twilio asks for both when you register for business texting.</p>
+  <div class="lk"><code>${esc(site + 'privacy.html')}</code><button class="sm" data-copy="${esc(site + 'privacy.html')}">Copy</button></div><div class="lk"><code>${esc(site + 'terms.html')}</code><button class="sm" data-copy="${esc(site + 'terms.html')}">Copy</button></div></section>
+  </div><div><h2>Your business details</h2>
+  <div class="form"><label>Business name (as registered with Twilio)<input id="business" value="${esc(S.seq.business || '')}" placeholder="e.g. Smith Homes Realty LLC"></label><label>Contact email<input id="contactEmail" type="email" value="${esc(S.seq.contactEmail || '')}"></label><label>Contact phone<input id="contactPhone" type="tel" value="${esc(S.seq.contactPhone || '')}"></label></div>
+  <p class="note">Shown on the forms, the texting consent and the Privacy Policy and Terms pages.</p>
+  <h2 style="margin-top:24px">Settings for these pages</h2>
   <label>Web address of these pages<input id="siteUrl" type="url" value="${esc(site)}"></label><p class="note">Leave this as it is unless you move the CRM to your own domain.</p>
-  <label style="margin-top:14px">Consent text on the forms<textarea id="consent">${esc(S.seq.consent || '')}</textarea></label><p class="note">People must tick this before signing up. Twilio's texting registration asks for it, so keep the STOP wording.</p>
+  <label style="margin-top:14px">Texting consent on the forms<textarea id="consent" style="min-height:130px">${esc(S.seq.consent || '')}</textarea></label><p class="note">{business} is replaced with your business name. Ticking it is optional: people who don't tick it get emails but no texts or WhatsApp. Keep the frequency, rates, STOP and HELP wording, because Twilio checks for it.</p>
   <h2 style="margin-top:24px">Fill-ins for messages</h2><p class="note" style="margin-top:0">{first} {last} {webinar} {date} {time} {join_link} {zoom_link} {replay_link} {booking_link} {assessment_link} {register_link} {appt_time} {sender} {city}</p></div></div>`;
 }
 
@@ -378,7 +383,7 @@ function openContact(id, webinarId) {
   <label>Call / appointment time<input id="f7" type="datetime-local" value="${esc(toInput(c.appt))}"></label>
   ${isNew ? '' : `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600;align-self:center"><input type="checkbox" id="fdnd" ${c.dnd ? 'checked' : ''} style="width:22px;min-height:22px;margin:0">Do not disturb (unsubscribed)</label>`}</div>
   <label style="margin-top:12px">Tags, separated by commas<input id="ftags" value="${esc((c.tags || []).join(', '))}"></label>
-  ${c.source || c.consent ? `<p class="note">${esc([c.source && 'Source: ' + c.source, c.consent && 'Agreed to texts and emails on ' + when(new Date(c.consent.at))].filter(Boolean).join(' · '))}</p>` : ''}
+  ${c.source || c.consent ? `<p class="note">${esc([c.source && 'Source: ' + c.source, c.consent && 'Agreed to texts on ' + when(new Date(c.consent.at)), c.noSms && 'Did not agree to texts: emails only'].filter(Boolean).join(' · '))}</p>` : ''}
   <label style="margin-top:12px">Notes<textarea id="f8">${esc(c.notes)}</textarea></label>
   <details style="margin-top:14px" ${c.assess ? 'open' : ''}><summary style="font-weight:800;cursor:pointer;min-height:32px">Pre-class assessment ${c.assess ? '· submitted ' + esc(when(new Date(c.assess.at))) : '· not submitted'}</summary>
   <div class="form" style="margin-top:8px">${AQ.map(([k, qq, opts]) => { const v = (c.assess && c.assess[k]) || ''; return opts ? `<label>${esc(qq)}<select id="a_${k}"><option value=""></option>${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` : `<label>${esc(qq)}<textarea id="a_${k}" style="min-height:60px">${esc(v)}</textarea></label>`; }).join('')}</div></details>
@@ -500,7 +505,8 @@ main.addEventListener('change', e => {
   const calk = { calstart: 'start', calend: 'end', callen: 'length', calnotice: 'notice', calrange: 'range' }[t.id];
   if (calk) { put('seq', { ...S.seq, calendar: { ...S.seq.calendar, [calk]: /start|end/.test(calk) ? t.value : +t.value } }); return toast('Availability saved'); }
   if (t.id === 'siteUrl') { let v = t.value.trim(); if (v && !v.endsWith('/')) v += '/'; put('seq', { ...S.seq, siteUrl: v }); return toast('Saved'); }
-  if (t.id === 'consent') { put('seq', { ...S.seq, consent: t.value.trim() }); return toast('Saved'); }
+  if (t.id === 'consent') { put('seq', { ...S.seq, consent: t.value.trim() || E.DEFAULT_SETTINGS.consent }); return toast('Saved'); }
+  if (['business', 'contactEmail', 'contactPhone'].includes(t.id)) { put('seq', { ...S.seq, [t.id]: t.value.trim() }); return toast('Saved'); }
   if (t.id === 'live') {
     if (t.checked && !confirmLive()) { t.checked = false; return; }
     put('seq', { ...S.seq, testMode: !t.checked }); return toast(t.checked ? 'Live: messages will now be sent for real.' : 'Test mode on: nothing will be sent.');
