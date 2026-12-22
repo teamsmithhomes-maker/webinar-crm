@@ -188,45 +188,75 @@ function calendar() {
 }
 
 /* ---------- forms & pages ---------- */
+let funnelStats = null, statsAt = 0;
+async function loadFunnelStats() {
+  if (Date.now() - statsAt < 30000) return; statsAt = Date.now();
+  const { data } = await sb.rpc('crm_view_counts');
+  const v = {}; for (const r of data || []) v[r.page + ':' + r.variant] = +r.views;
+  funnelStats = v; draw();
+}
+function linkRow(url) { return `<div class="lk"><code>${esc(url)}</code><button class="sm" data-copy="${esc(url)}">Copy</button><a href="${esc(url)}" target="_blank" rel="noopener"><button class="sm" tabindex="-1">Open</button></a></div>`; }
 function forms() {
-  const site = S.seq.siteUrl || '', reg = site + 'register.html', L = S.seq.landing || {};
+  const site = S.seq.siteUrl || '', reg = site + 'register.html', L = S.seq.landing || {}, ab = S.seq.abTest || { on: true, control: 50 };
   const embed = `<iframe src="${reg}?embed=1" style="width:100%;min-height:760px;border:0" title="Webinar sign-up"></iframe>`;
   const ws = Object.values(S.webinars).filter(w => wStart(w) > new Date()).sort((a, b) => wStart(a) - wStart(b));
+  loadFunnelStats();
+  const regs = {}; for (const c of Object.values(S.contacts)) if (c.variant) regs[c.variant] = (regs[c.variant] || 0) + 1;
+  const st = (page, v) => { const n = funnelStats ? funnelStats[page + ':' + v] || 0 : null, r = regs[v] || 0; return `<td>${n ?? '…'}</td><td>${r}</td><td>${n ? Math.round(r / n * 1000) / 10 + '%' : '–'}</td>`; };
+  const anyC = Object.values(S.contacts)[0], sample = anyC ? '?c=' + anyC.id : '';
+  const step = (n, color, title, page, text, extra = '') => `<section class="stage" style="--c:${color}"><h2>${n}. ${title}</h2><p style="margin:0 0 8px">${text}</p>${page ? linkRow(site + page) : ''}${extra}</section>`;
   return `<div class="grid2"><div>
-  <section class="stage" style="--c:var(--blue)"><h2>Webinar sign-up form</h2><p style="margin:0 0 8px">Share this link in ads, posts and your bio. Signing up adds the person to <b>Registered For Upcoming Webinar</b>, tags them, and starts the full reminder countdown. It then shows the pre-class assessment.</p>
-  <div class="lk"><code>${esc(reg)}</code><button class="sm" data-copy="${esc(reg)}">Copy</button><a href="${esc(reg)}" target="_blank" rel="noopener"><button class="sm" tabindex="-1">Open</button></a></div>
+  <h2>Buyers Webinar Funnel</h2><p class="note" style="margin-top:0">Each page leads to the next. Pages with a person's own link (marked 👤) open from that person's texts and emails. The Open buttons use ${anyC ? 'one of your contacts' : 'a sample link'} so you can preview them.</p>
+  ${step(1, 'var(--blue)', 'Landing Page (A/B test)', 'register.html', 'Where your ads send people. Half see the long page with the countdown, host and success stories (<b>Control</b>); the other half see the short page with just the form (<b>Variation</b>). Each person keeps seeing the same version.',
+  `<div class="row" style="align-items:center;margin-top:8px"><label style="margin:0;display:flex;align-items:center;gap:8px"><input type="checkbox" id="abOn" style="width:20px;height:20px;min-height:0;margin:0" ${ab.on ? 'checked' : ''}> Split test on</label><label style="margin:0;display:flex;align-items:center;gap:6px">Control gets <input id="abPct" type="number" min="0" max="100" value="${esc(ab.control)}" style="width:80px" ${ab.on ? '' : 'disabled'}> %</label></div>
+  <table class="tbl" style="margin-top:10px"><thead><tr><th>Version</th><th>Visits</th><th>Sign-ups</th><th>Rate</th></tr></thead><tbody>
+  <tr><td>Control (long page) <a href="${esc(reg)}?v=control" target="_blank" rel="noopener">preview</a></td>${st('register', 'control')}</tr>
+  <tr><td>Variation (short form) <a href="${esc(reg)}?v=variation" target="_blank" rel="noopener">preview</a></td>${st('register', 'variation')}</tr>
+  <tr><td>Registration page (step 7)</td>${st('signup', 'compliance')}</tr></tbody></table>
   ${ws.length > 1 ? `<p class="note">Link for one class only:</p>${ws.map(w => `<div class="lk"><code>${esc(reg + '?w=' + w.id)}</code><button class="sm" data-copy="${esc(reg + '?w=' + w.id)}">Copy</button><span class="note" style="margin:0">${esc(when(wStart(w)))}</span></div>`).join('')}` : ''}
-  <label style="margin-top:10px">Put the form on your own website (embed code)<textarea readonly style="min-height:70px;font-family:monospace;font-size:13px">${esc(embed)}</textarea></label><button class="sm" data-copy="${esc(embed)}" style="margin-top:6px">Copy embed code</button></section>
-  <section class="stage" style="--c:var(--green)"><h2>Pre-class assessment</h2><p style="margin:0">Shown right after someone signs up. It's also in the confirmation email as {assessment_link}. Answers appear on the contact and on the dashboard.</p></section>
-  <section class="stage" style="--c:var(--amber)"><h2>Personal join link</h2><p style="margin:0">Every reminder's {join_link} is personal to that lead. When they open it from 30 minutes before class, they're marked as attended and moved to <b>Attended Webinar &amp; Did Not Book</b> on their own (or kept in Attended &amp; Booked), then sent to your Zoom link. No more marking attendance by hand. Use {zoom_link} if you want the plain meeting link.</p></section>
-  <section class="stage" style="--c:#7b61ff"><h2>Booking calendar</h2><p style="margin:0">Set your hours on the <a href="#calendar">Calendar</a> tab.</p><div class="lk"><code>${esc(bookUrl())}</code><button class="sm" data-copy="${esc(bookUrl())}">Copy</button></div></section>
-  <section class="stage" style="--c:var(--mute)"><h2>Privacy Policy and Terms</h2><p style="margin:0 0 8px">Linked at the bottom of every form. Twilio asks for both when you register for business texting.</p>
-  <div class="lk"><code>${esc(site + 'privacy.html')}</code><button class="sm" data-copy="${esc(site + 'privacy.html')}">Copy</button></div><div class="lk"><code>${esc(site + 'terms.html')}</code><button class="sm" data-copy="${esc(site + 'terms.html')}">Copy</button></div></section>
+  <label style="margin-top:10px">Put the form on your own website (embed code)<textarea readonly style="min-height:70px;font-family:monospace;font-size:13px">${esc(embed)}</textarea></label><button class="sm" data-copy="${esc(embed)}" style="margin-top:6px">Copy embed code</button>`)}
+  ${step(2, 'var(--green)', 'Registered Page 👤', 'registered.html' + sample, "Shown right after signing up: save-the-date bar, your welcome video, add-to-calendar buttons (Google, Outlook, Apple), the pre-class assessment one question at a time, and a button to book a private session. Answers appear on the contact. {assessment_link} still opens the assessment on its own.")}
+  ${step(3, 'var(--amber)', 'Countdown and Join 👤', 'join.html' + sample, 'This is {join_link} in your reminders. It counts down to class, and the Join Live Class button turns on 5 minutes before start. Clicking it marks the person as attended, moves them to <b>Attended Webinar &amp; Did Not Book</b> (or keeps them in Attended &amp; Booked), and sends them to your Zoom link. Use {zoom_link} for the plain meeting link.')}
+  ${step(4, '#7b61ff', 'Webinar Replay 👤', 'replay.html' + sample, 'This is {replay_link}. It plays the replay video you set on the class (Webinars tab: YouTube, Vimeo or a video file link), tags the person "watched replay", and offers the private session.')}
+  ${step(5, '#e5484d', 'Book Private Session', 'book.html', 'Your booking calendar. Set your hours on the <a href="#calendar">Calendar</a> tab. This is {booking_link}.')}
+  ${step(6, 'var(--mute)', 'Unsubscribe 👤', 'unsubscribe.html' + sample, 'Added automatically to the bottom of every email. Opening it turns on Do Not Disturb, so that person gets no more emails or texts.')}
+  ${step(7, 'var(--blue)', 'Webinar Registration Page', 'signup.html', 'A second sign-up page with separate checkboxes for marketing and non-marketing texts, plus Privacy Policy and Terms agreement. Use it as your Twilio sign-up example. People who tick only the non-marketing box get reminders but not invitations to future classes.')}
+  ${step(8, 'var(--mute)', 'Privacy Policy and Terms', 'privacy.html', 'Linked from every page. Twilio asks for both.', linkRow(site + 'terms.html'))}
   </div><div><h2>Your business details</h2>
-  <div class="form"><label>Business name (as registered with Twilio)<input id="business" value="${esc(S.seq.business || '')}" placeholder="e.g. Smith Homes Realty LLC"></label><label>Contact email<input id="contactEmail" type="email" value="${esc(S.seq.contactEmail || '')}"></label><label>Contact phone<input id="contactPhone" type="tel" value="${esc(S.seq.contactPhone || '')}"></label></div>
-  <p class="note">Shown on the forms, the texting consent and the Privacy Policy and Terms pages.</p>
-  <h2 style="margin-top:24px">Sign-up page: Meet Your Host</h2>
-  <div class="row" style="align-items:center;margin-top:0">${L.hostPhoto ? `<img src="${esc(L.hostPhoto)}" alt="" style="width:72px;height:96px;object-fit:cover;border-radius:10px">` : ''}<button class="sm" id="photoBtn">${L.hostPhoto ? 'Change photo' : 'Upload your photo'}</button>${L.hostPhoto ? '<button class="sm" id="photoRm">Remove photo</button>' : ''}<input type="file" id="hostPhotoF" accept="image/*" hidden></div>
+  <div class="form"><label>Business name (as registered with Twilio)<input id="business" value="${esc(S.seq.business || '')}" placeholder="e.g. Smith Homes Realty LLC"></label><label>Contact email<input id="contactEmail" type="email" value="${esc(S.seq.contactEmail || '')}"></label><label>Contact phone<input id="contactPhone" type="tel" value="${esc(S.seq.contactPhone || '')}"></label><label>Mailing address<input id="address" value="${esc(S.seq.address || '')}" placeholder="Street, City, State ZIP"></label></div>
+  <p class="note">Shown in page footers, the texting consent and the Privacy Policy and Terms. Emails need a mailing address by law.</p>
+  <h2 style="margin-top:24px">Registered page</h2>
+  <label>Welcome video link (YouTube, Vimeo or .mp4)<input id="welcomeVideo" type="url" value="${esc(S.seq.welcomeVideo || '')}" placeholder="https://youtu.be/…"></label><p class="note">The "Watch this first" video. Leave empty to hide it.</p>
+  <h2 style="margin-top:24px">Landing page: Meet Your Host</h2>
+  <div class="row" style="align-items:center;margin-top:0">${L.hostPhoto ? `<img src="${esc(L.hostPhoto)}" alt="" style="width:72px;height:96px;object-fit:cover;border-radius:10px">` : ''}<button class="sm" data-photo="hostPhoto">${L.hostPhoto ? 'Change photo' : 'Upload your photo'}</button>${L.hostPhoto ? '<button class="sm" data-photorm="hostPhoto">Remove photo</button>' : ''}</div>
   <div class="form" style="margin-top:10px"><label>Host name<input data-land="hostName" value="${esc(L.hostName || '')}"></label><label>Title<input data-land="hostTitle" value="${esc(L.hostTitle || '')}"></label></div>
   <label style="margin-top:10px">Bio (leave a blank line between paragraphs)<textarea data-land="hostBio" style="min-height:150px">${esc(L.hostBio || '')}</textarea></label>
-  <h2 style="margin-top:24px">Sign-up page: Success Stories</h2><p class="note" style="margin-top:0">Use only real reviews from real students, with their permission. Leave a quote empty to hide it.</p>
+  <h2 style="margin-top:24px">Landing page: Success Stories</h2><p class="note" style="margin-top:0">Use only real reviews from real students, with their permission. Leave a quote empty to hide it.</p>
   ${[0, 1, 2].map(k => { const t = (L.testimonials || [])[k] || {}; return `<div class="form" style="margin-top:10px;grid-template-columns:minmax(0,3fr) minmax(0,1fr)"><label>Quote ${k + 1}<textarea data-tq="${k}" style="min-height:64px">${esc(t.quote || '')}</textarea></label><label>Name<input data-tn="${k}" value="${esc(t.name || '')}"></label></div>`; }).join('')}
+  <h2 style="margin-top:24px">Registration page photo</h2>
+  <div class="row" style="align-items:center;margin-top:0">${L.heroPhoto ? `<img src="${esc(L.heroPhoto)}" alt="" style="width:128px;height:80px;object-fit:cover;border-radius:6px">` : ''}<button class="sm" data-photo="heroPhoto">${L.heroPhoto ? 'Change photo' : 'Upload a photo'}</button>${L.heroPhoto ? '<button class="sm" data-photorm="heroPhoto">Remove photo</button>' : ''}</div><p class="note">The big picture next to the form on step 7. Without one, it uses your host photo.</p>
+  <input type="file" id="photoF" accept="image/*" hidden>
+  <h2 style="margin-top:24px">Texting consent wording</h2>
+  <label>On the landing page (one checkbox)<textarea id="consent" style="min-height:120px">${esc(S.seq.consent || '')}</textarea></label>
+  <label style="margin-top:10px">Registration page: marketing texts<textarea id="consentMkt" style="min-height:120px">${esc(S.seq.consentMkt || '')}</textarea></label>
+  <label style="margin-top:10px">Registration page: non-marketing texts<textarea id="consentTxn" style="min-height:120px">${esc(S.seq.consentTxn || '')}</textarea></label>
+  <p class="note">{business} is replaced with your business name. Ticking is optional: people who tick nothing get emails only. Invitations to future webinars count as marketing texts; reminders and follow-up count as non-marketing. Keep the frequency, rates, STOP and HELP wording, because Twilio checks for it. Saving a box empty restores the standard wording.</p>
   <h2 style="margin-top:24px">Settings for these pages</h2>
   <label>Web address of these pages<input id="siteUrl" type="url" value="${esc(site)}"></label><p class="note">Leave this as it is unless you move the CRM to your own domain.</p>
-  <label style="margin-top:14px">Texting consent on the forms<textarea id="consent" style="min-height:130px">${esc(S.seq.consent || '')}</textarea></label><p class="note">{business} is replaced with your business name. Ticking it is optional: people who don't tick it get emails but no texts or WhatsApp. Keep the frequency, rates, STOP and HELP wording, because Twilio checks for it.</p>
-  <h2 style="margin-top:24px">Fill-ins for messages</h2><p class="note" style="margin-top:0">{first} {last} {webinar} {date} {time} {join_link} {zoom_link} {replay_link} {booking_link} {assessment_link} {register_link} {appt_time} {sender} {city}</p></div></div>`;
+  <h2 style="margin-top:24px">Fill-ins for messages</h2><p class="note" style="margin-top:0">{first} {last} {webinar} {date} {time} {join_link} {zoom_link} {replay_link} {booking_link} {assessment_link} {register_link} {unsubscribe_link} {appt_time} {sender} {city}</p></div></div>`;
 }
 
+let photoKey = 'hostPhoto';
 async function uploadPhoto(file) {
   if (file.size > 8e6) return toast('That photo is too big. Please use one under 8 MB.');
   toast('Uploading photo…');
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-  const path = `host-${Date.now()}.${ext}`;
+  const path = `${photoKey === 'heroPhoto' ? 'hero' : 'host'}-${Date.now()}.${ext}`;
   const { error } = await sb.storage.from('site').upload(path, file, { contentType: file.type || 'image/jpeg', upsert: true });
   if (error) return toast('Could not upload: ' + error.message);
   const url = sb.storage.from('site').getPublicUrl(path).data.publicUrl;
-  put('seq', { ...S.seq, landing: { ...S.seq.landing, hostPhoto: url } });
-  toast('Photo saved. It now shows on your sign-up page.');
+  put('seq', { ...S.seq, landing: { ...S.seq.landing, [photoKey]: url } });
+  toast('Photo saved. It now shows on your pages.');
 }
 
 /* ---------- contacts: filters, tags, bulk actions, import/export ---------- */
@@ -401,7 +431,8 @@ function openContact(id, webinarId) {
   <label>Call / appointment time<input id="f7" type="datetime-local" value="${esc(toInput(c.appt))}"></label>
   ${isNew ? '' : `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600;align-self:center"><input type="checkbox" id="fdnd" ${c.dnd ? 'checked' : ''} style="width:22px;min-height:22px;margin:0">Do not disturb (unsubscribed)</label>`}</div>
   <label style="margin-top:12px">Tags, separated by commas<input id="ftags" value="${esc((c.tags || []).join(', '))}"></label>
-  ${c.source || c.consent ? `<p class="note">${esc([c.source && 'Source: ' + c.source, c.consent && 'Agreed to texts on ' + when(new Date(c.consent.at)), c.noSms && 'Did not agree to texts: emails only'].filter(Boolean).join(' · '))}</p>` : ''}
+  ${c.source || c.consent ? `<p class="note">${esc([c.source && 'Source: ' + c.source + (c.variant ? ' (' + ({ control: 'long landing page', variation: 'short landing page', compliance: 'registration page' }[c.variant] || c.variant) + ')' : ''),
+    c.consent && 'Agreed to ' + (c.consent.mkt === false ? 'reminder texts only (no marketing)' : c.consent.txn === false ? 'marketing texts only (no reminders)' : 'texts') + ' on ' + when(new Date(c.consent.at)), c.noSms && 'Did not agree to texts: emails only'].filter(Boolean).join(' · '))}</p>` : ''}
   <label style="margin-top:12px">Notes<textarea id="f8">${esc(c.notes)}</textarea></label>
   <details style="margin-top:14px" ${c.assess ? 'open' : ''}><summary style="font-weight:800;cursor:pointer;min-height:32px">Pre-class assessment ${c.assess ? '· submitted ' + esc(when(new Date(c.assess.at))) : '· not submitted'}</summary>
   <div class="form" style="margin-top:8px">${AQ.map(([k, qq, opts]) => { const v = (c.assess && c.assess[k]) || ''; return opts ? `<label>${esc(qq)}<select id="a_${k}"><option value=""></option>${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` : `<label>${esc(qq)}<textarea id="a_${k}" style="min-height:60px">${esc(v)}</textarea></label>`; }).join('')}</div></details>
@@ -470,8 +501,8 @@ main.addEventListener('click', async e => {
   if (d.open) return openContact(d.open);
   if (d.copy) return navigator.clipboard.writeText(d.copy).then(() => toast('Copied'), () => toast('Copy blocked by the browser'));
   if (t.id === 'imp') return $('#impf').click();
-  if (t.id === 'photoBtn') return $('#hostPhotoF').click();
-  if (t.id === 'photoRm') return put('seq', { ...S.seq, landing: { ...S.seq.landing, hostPhoto: '' } });
+  if (t.dataset.photo) { photoKey = t.dataset.photo; return $('#photoF').click(); }
+  if (t.dataset.photorm) return put('seq', { ...S.seq, landing: { ...S.seq.landing, [t.dataset.photorm]: '' } });
   if (t.id === 'exp') return exportCsv();
   if (t.id === 'bmsg') return bulkMsg();
   if (t.id === 'btag') return bulkTag(false);
@@ -525,15 +556,16 @@ main.addEventListener('change', e => {
   const calk = { calstart: 'start', calend: 'end', callen: 'length', calnotice: 'notice', calrange: 'range' }[t.id];
   if (calk) { put('seq', { ...S.seq, calendar: { ...S.seq.calendar, [calk]: /start|end/.test(calk) ? t.value : +t.value } }); return toast('Availability saved'); }
   if (t.id === 'siteUrl') { let v = t.value.trim(); if (v && !v.endsWith('/')) v += '/'; put('seq', { ...S.seq, siteUrl: v }); return toast('Saved'); }
-  if (t.id === 'consent') { put('seq', { ...S.seq, consent: t.value.trim() || E.DEFAULT_SETTINGS.consent }); return toast('Saved'); }
+  if (['consent', 'consentMkt', 'consentTxn'].includes(t.id)) { put('seq', { ...S.seq, [t.id]: t.value.trim() || E.DEFAULT_SETTINGS[t.id] }); return toast('Saved'); }
+  if (t.id === 'abOn' || t.id === 'abPct') { const on = $('#abOn').checked, pct = Math.min(100, Math.max(0, Math.round(+$('#abPct').value || 0))); put('seq', { ...S.seq, abTest: { on, control: pct } }); return toast(on ? `Split test on: ${pct}% control, ${100 - pct}% variation` : 'Split test off: everyone sees the long page'); }
   if (t.dataset.land) { put('seq', { ...S.seq, landing: { ...S.seq.landing, [t.dataset.land]: t.value.trim() } }); return toast('Sign-up page updated'); }
   if ('tq' in t.dataset || 'tn' in t.dataset) {
     const k = +(t.dataset.tq ?? t.dataset.tn), ts = structuredClone(S.seq.landing.testimonials || []);
     ts[k] = { ...(ts[k] || {}), ['tq' in t.dataset ? 'quote' : 'name']: t.value.trim() };
     put('seq', { ...S.seq, landing: { ...S.seq.landing, testimonials: ts } }); return toast('Sign-up page updated');
   }
-  if (t.id === 'hostPhotoF') { const f = t.files[0]; t.value = ''; if (f) uploadPhoto(f); return; }
-  if (['business', 'contactEmail', 'contactPhone'].includes(t.id)) { put('seq', { ...S.seq, [t.id]: t.value.trim() }); return toast('Saved'); }
+  if (t.id === 'photoF') { const f = t.files[0]; t.value = ''; if (f) uploadPhoto(f); return; }
+  if (['business', 'contactEmail', 'contactPhone', 'address', 'welcomeVideo'].includes(t.id)) { put('seq', { ...S.seq, [t.id]: t.value.trim() }); return toast('Saved'); }
   if (t.id === 'live') {
     if (t.checked && !confirmLive()) { t.checked = false; return; }
     put('seq', { ...S.seq, testMode: !t.checked }); return toast(t.checked ? 'Live: messages will now be sent for real.' : 'Test mode on: nothing will be sent.');

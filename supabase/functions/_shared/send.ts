@@ -38,12 +38,13 @@ export async function sendSms(to: string, body: string, whatsapp = false): Promi
   return r.ok ? { status: 'sent', provider_id: j.sid ?? null } : { status: 'failed', error: `Twilio ${r.status}: ${j.message ?? 'error'}` };
 }
 
-export async function sendEmail(to: string, text: string): Promise<SendResult> {
+export async function sendEmail(to: string, text: string, unsub = ''): Promise<SendResult> {
   const key = env('RESEND_API_KEY'), from = env('RESEND_FROM');
   if (!key || !from) return { status: 'failed', error: 'Resend is not set up yet' };
   if (!to) return { status: 'failed', error: 'No email address' };
   const { subject, body } = E.splitEmail(text);
-  const payload: Record<string, unknown> = { from, to: [to], subject, text: body };
+  const payload: Record<string, unknown> = { from, to: [to], subject, text: unsub ? body + '\n\n--\nUnsubscribe from these emails: ' + unsub : body };
+  if (unsub) payload.headers = { 'List-Unsubscribe': '<' + unsub + '>' };
   if (env('RESEND_REPLY_TO')) payload.reply_to = env('RESEND_REPLY_TO');
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -60,7 +61,7 @@ export async function sendFor(ch: string, c: Contact, text: string, ctx: Ctx): P
   switch (ch) {
     case 'sms': return sendSms(c.phone, text);
     case 'whatsapp': return sendSms(c.phone, text, true);
-    case 'email': return sendEmail(c.email, text);
+    case 'email': return sendEmail(c.email, text, E.link(ctx.settings, 'unsubscribe', c));
     case 'team': return ctx.settings.teamPhone ? sendSms(ctx.settings.teamPhone, text) : { status: 'failed', error: 'No team alert phone set' };
     default: return { status: 'failed', error: 'Unknown channel ' + ch };
   }

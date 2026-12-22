@@ -5,7 +5,7 @@ A CRM for home-buyer webinars. It holds registrations, a 7-stage pipeline, and e
 | Folder | What it is |
 |---|---|
 | `web/` | The CRM you use in the browser: Dashboard, Conversations, Calendar, Opportunities, Contacts, Webinars, Forms & pages, Automations |
-| `web/register.html`, `assessment.html`, `join.html`, `book.html` | The pages leads see: webinar sign-up form, pre-class assessment, personal join link (marks attendance), booking calendar |
+| `web/register.html`, `signup.html`, `registered.html`, `assessment.html`, `join.html`, `replay.html`, `book.html`, `unsubscribe.html`, `privacy.html`, `terms.html` | The buyer webinar funnel leads see: landing page with an A/B split (long "control" page or short "variation" form), a compliance registration page with separate marketing and non-marketing texting consent, the registered page (save the date, welcome video, add to calendar, step-by-step assessment, private session), countdown and join (button opens 5 minutes before start and marks attendance), replay, booking calendar, unsubscribe (turns on Do Not Disturb), privacy policy and terms |
 | `supabase/functions/public` | Serves those lead pages (no sign-in; returns nothing private) |
 | `supabase/functions/_shared/engine.js` | The automation rules: what message goes when. The browser and the server use this same file |
 | `supabase/functions/tick` | Runs every minute, moves no-shows, and sends whatever is due |

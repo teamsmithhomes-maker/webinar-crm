@@ -147,3 +147,25 @@ test('no texting consent means emails only; no class means waitlist', () => {
   assert.equal(wl.stage, 'lead'); assert.ok(wl.tags.includes('waitlist')); assert.equal(wl.noSms, false);
   assert.match(E.consentText({ ...S, business: 'Acme Realty' }), /from Acme Realty/);
 });
+
+test('split consent: reminders-only people get no marketing texts, emails still go', () => {
+  const later = { ...web, start: new Date(Date.parse(web.start) + 30 * 864e5).toISOString() };
+  const c = E.registerForm(null, { first: 'Ann', phone: '2145550100', split: true, consentMkt: false, consentTxn: true, variant: 'compliance', source: 'Registration page' }, later, { ...ctx, webinars: { w1: later } }, 1000, 'id2');
+  assert.equal(c.noSms, false); assert.equal(c.smsTxn, true); assert.equal(c.smsMkt, false); assert.equal(c.variant, 'compliance');
+  assert.equal(c.source, 'Registration page'); assert.equal(c.consent.mkt, false);
+  const mkt = { ch: 'sms', stage: 'invited' }, rem = { ch: 'sms', stage: 'reg' }, mail = { ch: 'email', stage: 'invited' };
+  assert.equal(E.textAllowed(c, mkt), false); assert.equal(E.textAllowed(c, rem), true); assert.equal(E.textAllowed(c, mail), true);
+  const none = E.registerForm(null, { first: 'Bo', phone: '2145550101', consentMkt: false, consentTxn: false }, later, ctx, 1000, 'id3');
+  assert.equal(none.noSms, true); assert.equal(E.textAllowed(none, rem), false);
+  // older contacts with one checkbox keep getting both kinds
+  assert.equal(E.textAllowed({ ...base }, mkt), true);
+  const one = E.registerForm(null, { first: 'Cy', phone: '2145550102', consent: true }, later, ctx, 1000, 'id4');
+  assert.equal(one.smsMkt, true); assert.equal(one.smsTxn, true);
+});
+
+test('unsubscribe and replay links are personal', () => {
+  const S = E.withDefaults({ siteUrl: 'https://x.test/web/' });
+  const t = E.fill('{unsubscribe_link} {replay_link}', { ...base }, { webinars: { w1: web }, settings: S });
+  assert.equal(t, 'https://x.test/web/unsubscribe.html?c=c1 https://x.test/web/replay.html?c=c1');
+  assert.equal(E.consentText({ business: 'Acme' }, 'consentMkt').includes('from Acme'), true);
+});

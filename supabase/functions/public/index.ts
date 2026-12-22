@@ -51,9 +51,10 @@ Deno.serve(async (req) => {
   }
   const lead = (c: Contact) => {
     const w = ctx.webinars[c.webinarId];
-    return { first: c.first || '', webinar: w ? { title: w.title, when: E.when(w.start, tz) } : null, appt: c.appt ? E.when(c.appt, tz) : '', assessed: !!c.assess };
+    return { first: c.first || '', webinar: w ? { title: w.title, when: E.when(w.start, tz), start: w.start, day: E.dOnly(w.start, tz), time: E.tOnly(w.start, tz), hasReplay: !!w.replay } : null, appt: c.appt ? E.when(c.appt, tz) : '', assessed: !!c.assess, unsubscribed: !!c.dnd };
   };
-  const pageInfo = { sender: S.sender, city: S.city, timezone: tz, consent: E.consentText(S), length: S.calendar.length, business: S.business || S.sender, contactEmail: S.contactEmail, contactPhone: S.contactPhone, landing: S.landing };
+  const pageInfo = { sender: S.sender, city: S.city, timezone: tz, consent: E.consentText(S), length: S.calendar.length, business: S.business || S.sender, contactEmail: S.contactEmail, contactPhone: S.contactPhone, address: S.address, landing: S.landing,
+    consentMkt: E.consentText(S, 'consentMkt'), consentTxn: E.consentText(S, 'consentTxn'), welcomeVideo: S.welcomeVideo, abTest: S.abTest, siteUrl: S.siteUrl };
 
   switch (body.action) {
     case 'info': {
@@ -69,11 +70,13 @@ Deno.serve(async (req) => {
       if (str(body.website)) return json({ ok: true }); // honeypot: bots fill hidden fields
       let w: any = ctx.webinars[str(body.webinarId, 40)] || upcoming[0] || null;
       if (w && new Date(w.start).getTime() + E.H * 60000 < now) w = upcoming[0] || null;
-      const f = { first: str(body.first, 60), last: str(body.last, 60), phone: str(body.phone, 30), email: str(body.email, 120).toLowerCase(), consent: !!body.consent, consentText: E.consentText(S) };
+      const variant = ['control', 'variation', 'compliance'].includes(body.variant) ? body.variant : '';
+      const f: Record<string, unknown> = { first: str(body.first, 60), last: str(body.last, 60), phone: str(body.phone, 30), email: str(body.email, 120).toLowerCase(), consent: !!body.consent, consentText: E.consentText(S), variant, source: variant === 'compliance' ? 'Registration page' : 'Registration form' };
+      if (body.split) Object.assign(f, { consentMkt: !!body.consentMkt, consentTxn: !!body.consentTxn, consentText: [body.consentMkt && E.consentText(S, 'consentMkt'), body.consentTxn && E.consentText(S, 'consentTxn')].filter(Boolean).join(' | ') });
       if (!f.first) return json({ error: 'Please enter your first name.' }, 400);
-      if (E.normalizePhone(f.phone).length < 11) return json({ error: 'Please enter a valid mobile number.' }, 400);
-      if (f.email && !EMAIL.test(f.email)) return json({ error: 'Please check your email address.' }, 400);
-      const old = await findOrNew(f.phone, f.email);
+      if (E.normalizePhone(f.phone as string).length < 11) return json({ error: 'Please enter a valid mobile number.' }, 400);
+      if (f.email && !EMAIL.test(f.email as string)) return json({ error: 'Please check your email address.' }, 400);
+      const old = await findOrNew(f.phone as string, f.email as string);
       const c = E.registerForm(old, f, w, ctx, now, crypto.randomUUID());
       if (old) await saveContact(db, c); else await insertContact(c);
       return json({ ok: true, c: c.id, waitlist: !w, webinar: w ? { title: w.title, when: E.when(w.start, tz) } : null });
@@ -92,20 +95,45 @@ Deno.serve(async (req) => {
         const v = str((body.answers || {})[k], 1000);
         a[k] = opts && v && !opts.includes(v) ? '' : v;
       }
+      const other = str((body.answers || {}).motive_other, 300);
+      if (a.motive === 'Other' && other) a.motive = 'Other: ' + other;
       const tags = [...new Set([...(c.tags || []), 'assessment submitted'])];
       await saveContact(db, { ...c, assess: a, tags });
       return json({ ok: true });
     }
 
-    case 'join': {
+    case 'join': { // the Join Live Class button; it works from 5 minutes before the start
       const c = await getContact();
       if (!c) return json({ error: 'This link is not valid.' }, 404);
       const w: any = ctx.webinars[c.webinarId];
+      if (!w) return json({ error: "You're not registered for an upcoming class.", ...lead(c) }, 409);
+      if (new Date(w.start).getTime() - 5 * 60000 > now) return json({ error: 'The room opens 5 minutes before the class starts.', ...lead(c) }, 425);
+      if (!w.link) return json({ error: 'The meeting link is not ready yet. Please try again in a minute.', ...lead(c) }, 409);
       const moved = E.joinLink(c, ctx, now);
       if (moved) await saveContact(db, { ...moved, tags: [...new Set([...(c.tags || []), 'attended webinar'])] });
-      if (!w || !w.link) return json({ error: 'The meeting link is not ready yet. Please try again closer to the start time.', ...lead(c) }, 409);
-      const early = new Date(w.start).getTime() - 30 * 60000 > now;
-      return json({ link: w.link, early, ...lead(c) });
+      return json({ link: w.link, ...lead(c) });
+    }
+
+    case 'replay': {
+      const c = await getContact();
+      if (!c) return json({ error: 'This link is not valid.' }, 404);
+      const w: any = ctx.webinars[c.webinarId];
+      if (!w || !w.replay) return json({ error: 'The replay is not ready yet. Please check back soon.', ...pageInfo, ...lead(c) }, 409);
+      if (!(c.tags || []).includes('watched replay')) await saveContact(db, { ...c, tags: [...new Set([...(c.tags || []), 'watched replay'])], notes: (c.notes ? c.notes + '\n' : '') + 'Opened the class replay.' });
+      return json({ ...pageInfo, ...lead(c), replay: w.replay });
+    }
+
+    case 'unsubscribe': {
+      const c = await getContact();
+      if (!c) return json({ ok: true }); // say nothing about whether the link was valid
+      if (!c.dnd) await saveContact(db, E.dndOn(c, 'used the unsubscribe link', now));
+      return json({ ok: true, ...pageInfo });
+    }
+
+    case 'view': { // page view counter for the landing page split test
+      const page = str(body.page, 30), variant = str(body.variant, 30);
+      if (/^[a-z-]+$/.test(page)) await db.from('crm_events').insert({ page, variant: /^[a-z]*$/.test(variant) ? variant : '' });
+      return json({ ok: true });
     }
 
     case 'slots': {

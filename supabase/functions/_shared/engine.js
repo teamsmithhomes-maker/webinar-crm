@@ -23,14 +23,14 @@ export const CH = { sms: 'Text', email: 'Email', whatsapp: 'WhatsApp', team: 'Te
 
 // Pre-class assessment questions: [key, question, options?]
 export const AQ = [
-  ['timeline', 'When are you planning to purchase a new home?', ['0-3 months', '3-6 months', '6-12 months', '12+ months', 'Just exploring']],
-  ['looking', 'Have you started looking at homes?', ['Yes', 'No']],
-  ['lender', 'Have you spoken with a lender?', ['Yes', 'No']],
-  ['areas', 'Which areas or neighborhoods are you interested in?'],
-  ['motive', 'What is motivating you to buy?'],
-  ['question', 'What is your biggest question about buying a home right now?'],
-  ['live', 'Do you plan to attend the class live?', ['Yes', 'No', 'Not sure']],
-];
+  ['timeline', 'When are you hoping to buy your next home?', ['As soon as possible', 'Within 3 - 6 months', 'Within the next year', "I'm exploring my options"]],
+  ['looking', 'Have you started looking at homes yet?', ['Yes', 'A little', 'Not yet']],
+  ['lender', 'Have you spoken with a lender yet?', ['Yes', 'Not yet', 'Planning to']],
+  ['areas', 'Which areas or neighborhoods are you most interested in?'],
+  ['motive', "What's motivating you to buy a home?", ['I want more space', "I'm tired of renting", 'My family needs a change', 'I want stability', 'Other']],
+  ['question', "What's your biggest question about buying a home right now?"],
+  ['live', 'Do you plan on attending the class live?', ['Yes, I plan to attend live', "I'll try my best", 'I might need a reminder']],
+]
 
 // Each step: id (permanent; used so a message is never sent twice), stage,
 // anchor ('stage' = after entering the stage, 'prev' = after the previous
@@ -108,7 +108,14 @@ export const DEFAULT_SETTINGS = {
   // minimum notice (hours) and how many days ahead people can book.
   calendar: { days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', length: 30, notice: 4, range: 14 },
   // Business details shown on the forms and the Privacy Policy / Terms pages.
-  business: '', contactEmail: '', contactPhone: '',
+  business: '', contactEmail: '', contactPhone: '', address: '',
+  // Short welcome video on the registered page (YouTube, Vimeo or .mp4 link). Empty hides it.
+  welcomeVideo: '',
+  // Landing page split test: share of visitors who see the long page (control); the rest see the short form page.
+  abTest: { on: true, control: 50 },
+  // Separate texting consent wording for the compliance registration page.
+  consentMkt: 'I consent to receive marketing and promotional SMS messages from {business} at the phone number provided, including information about future webinars, events, and services. Message frequency varies. Message & data rates may apply. Text HELP for assistance. Reply STOP to unsubscribe at any time. This consent is not required to register for or attend the webinar.',
+  consentTxn: 'I consent to receive non-marketing SMS messages from {business} about my webinar registration, including confirmations, reminders, and follow-up. Message frequency varies. You may receive up to 1 message per day prior to the webinar and up to 3 messages on the day of the event. Message & data rates may apply. Text HELP for assistance. Reply STOP to unsubscribe at any time. This consent is not required to register for or attend the webinar.',
   // Sign-up page content (host, success stories). Only use testimonials from real students.
   landing: {
     hostName: 'Justin Smith', hostTitle: 'Real Estate Expert & Educator', hostPhoto: '',
@@ -132,6 +139,7 @@ export function withDefaults(saved) {
   if (!Array.isArray(s.steps)) s.steps = DEFAULT_STEPS;
   s.calendar = { ...DEFAULT_SETTINGS.calendar, ...(s.calendar || {}) };
   s.landing = { ...DEFAULT_SETTINGS.landing, ...(s.landing || {}) };
+  s.abTest = { ...DEFAULT_SETTINGS.abTest, ...(s.abTest || {}) };
   return s;
 }
 
@@ -195,7 +203,7 @@ export const wStart = w => (w && w.start ? new Date(w.start) : null);
 export const link = (S, page, c) => (S && S.siteUrl && c && c.id ? S.siteUrl + page + '.html?c=' + c.id : '');
 
 /** The consent wording with the business name filled in. */
-export const consentText = S => String((S && S.consent) || DEFAULT_SETTINGS.consent).replace(/\{business\}/g, (S && (S.business || S.sender)) || 'us');
+export const consentText = (S, key = 'consent') => String((S && S[key]) || DEFAULT_SETTINGS[key]).replace(/\{business\}/g, (S && (S.business || S.sender)) || 'us');
 
 export function fill(t, c, ctx) {
   const tz = tzOf(ctx), S = ctx.settings || {}, w = webinarOf(c, ctx), st = wStart(w), ap = c.appt ? new Date(c.appt) : null;
@@ -203,7 +211,8 @@ export function fill(t, c, ctx) {
     first: c.first || '', last: c.last || '', phone: c.phone || '',
     webinar: w ? w.title : 'the webinar', date: st ? dOnly(st, tz) : '', time: st ? tOnly(st, tz) : '',
     join_link: link(S, 'join', c) || (w && w.link) || '(join link)', zoom_link: (w && w.link) || '(join link)',
-    replay_link: (w && w.replay) || '(replay link)',
+    replay_link: (w && w.replay && link(S, 'replay', c)) || (w && w.replay) || '(replay link)',
+    unsubscribe_link: link(S, 'unsubscribe', c) || '(unsubscribe link)',
     booking_link: S.booking || link(S, 'book', c) || '(booking link)', assessment_link: link(S, 'assessment', c) || '(assessment link)',
     register_link: S.siteUrl ? S.siteUrl + 'register.html' : '(registration link)',
     city: S.city || '', sender: S.sender || 'our team',
@@ -225,7 +234,7 @@ export function plan(c, ctx) {
   const st = wStart(webinarOf(c, ctx)), ap = c.appt ? new Date(c.appt) : null, entry = new Date(c.stageAt || c.createdAt || 0);
   let prev = null;
   return steps
-    .filter(s => (s.stage === c.stage || (c.keepReg && c.stage === 'booked' && s.stage === 'reg' && s.anchor === 'webinar')) && (!s.cond || c[s.cond]) && !(c.noSms && (s.ch === 'sms' || s.ch === 'whatsapp')))
+    .filter(s => (s.stage === c.stage || (c.keepReg && c.stage === 'booked' && s.stage === 'reg' && s.anchor === 'webinar')) && (!s.cond || c[s.cond]) && textAllowed(c, s))
     .map(s => {
       const base = s.anchor === 'stage' ? entry : s.anchor === 'prev' ? (prev || entry) : s.anchor === 'webinar' ? st : ap;
       let at = base ? new Date(base.getTime() + s.off * 60000) : null;
@@ -236,6 +245,18 @@ export function plan(c, ctx) {
     })
     .filter(p => p.s.stage === c.stage || (p.at && p.at >= entry))
     .sort((a, b) => (a.at || 0) - (b.at || 0));
+}
+
+/**
+ * Texts and WhatsApp need consent. Invites to future webinars and re-enrolment
+ * notices are marketing; confirmations, reminders and class follow-up are not.
+ * Email and team alerts are not affected.
+ */
+export const isMarketing = s => s.stage === 'invited' || s.cond === 'reReg';
+export function textAllowed(c, s) {
+  if (s.ch !== 'sms' && s.ch !== 'whatsapp') return true;
+  if (c.noSms) return false;
+  return isMarketing(s) ? c.smsMkt !== false : c.smsTxn !== false;
 }
 
 /** Splits an email step's text into subject and body. */
@@ -330,15 +351,19 @@ export function registerForm(old, f, w, ctx, now = Date.now(), newId = '') {
   const when2 = w ? when(wStart(w), tzOf(ctx)) : '';
   const base = { first: f.first || (old && old.first) || '', last: f.last || (old && old.last) || '', phone: f.phone || (old && old.phone) || '', email: f.email || (old && old.email) || '' };
   const tags = [...new Set([...((old && old.tags) || []), 'webinar registered'])];
-  const consent = f.consent ? { at: now, text: f.consentText || '' } : (old && old.consent);
-  const noSms = !consent; // no texts or WhatsApp unless they ticked the texting box
+  const split = 'consentMkt' in f || 'consentTxn' in f;
+  const ticked = split ? !!(f.consentMkt || f.consentTxn) : !!f.consent;
+  const consent = ticked ? { at: now, text: f.consentText || '', mkt: split ? !!f.consentMkt : true, txn: split ? !!f.consentTxn : true } : (old && old.consent);
+  const noSms = !consent; // no texts or WhatsApp unless they ticked a texting box
+  const smsMkt = consent ? consent.mkt !== false : false, smsTxn = consent ? consent.txn !== false : false;
+  const extra = { consent, noSms, smsMkt, smsTxn, ...(f.variant ? { variant: f.variant } : {}) };
   if (!w) { // no class scheduled yet: join the waitlist
     const wl = [...new Set([...tags, 'waitlist'])];
-    if (!old) return { id: newId, ...base, ...BLANK, webinarId: '', stage: 'lead', stageAt: now, createdAt: now, notes: 'Joined the waitlist for the next webinar.', source: 'Registration form', tags: wl, consent, noSms };
-    return { ...old, ...base, tags: wl, consent, noSms, notes: addNote(old, 'Joined the waitlist for the next webinar.') };
+    if (!old) return { id: newId, ...base, ...BLANK, webinarId: '', stage: 'lead', stageAt: now, createdAt: now, notes: 'Joined the waitlist for the next webinar.', source: 'Registration form', tags: wl, ...extra };
+    return { ...old, ...base, tags: wl, ...extra, notes: addNote(old, 'Joined the waitlist for the next webinar.') };
   }
-  if (!old) return { id: newId, ...base, ...BLANK, webinarId: w.id, stage: 'reg', stageAt: now, createdAt: now, notes: 'Registered on the sign-up form for ' + when2 + '.', source: 'Registration form', tags, consent, noSms };
-  const o = { ...old, ...base, tags, consent, noSms, notes: addNote(old, 'Registered on the sign-up form for ' + when2 + '.') };
+  if (!old) return { id: newId, ...base, ...BLANK, webinarId: w.id, stage: 'reg', stageAt: now, createdAt: now, notes: 'Registered on the sign-up form for ' + when2 + '.', source: f.source || 'Registration form', tags, ...extra };
+  const o = { ...old, ...base, tags, ...extra, notes: addNote(old, 'Registered on the sign-up form for ' + when2 + '.') };
   if (old.dnd || LATE.includes(old.stage)) return { ...o, webinarId: w.id };
   if (old.stage === 'booked') return { ...o, webinarId: w.id, keepReg: wStart(w) > new Date(now) };
   return { ...o, ...BLANK, webinarId: w.id, stage: 'reg', stageAt: now };
