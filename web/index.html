@@ -94,6 +94,34 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{min-height:32px;background:transparent;color:var(--bg);border-color:var(--bg)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+/* conversations */
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;font-weight:800;text-align:center;line-height:20px}
+.inbox{display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:16px;min-height:70vh}
+@media(max-width:760px){.inbox{grid-template-columns:minmax(0,1fr)}.inbox.has aside{display:none}}
+.inbox aside{border-right:1.5px solid var(--line);padding-right:12px;max-height:78vh;overflow:auto}
+.th{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 8px;min-height:0;font-weight:400;background:transparent}
+.th.on{background:var(--panel)}.th b{display:flex;justify-content:space-between;gap:8px}.th b i{font-style:normal}
+.th b i{background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:0 7px}
+.th span{display:block;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.th small{color:var(--mute);font-size:12px}
+.thread{display:flex;flex-direction:column;min-height:70vh}
+.tdh{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-bottom:10px;border-bottom:1.5px solid var(--line)}
+.bubbles{flex:1;overflow:auto;max-height:60vh;padding:12px 0;display:flex;flex-direction:column;gap:8px}
+.bb{max-width:78%;padding:8px 12px;border-radius:14px;background:var(--panel)}
+.bb.out{align-self:flex-end;background:var(--blue);color:#fff}.bb.out small{color:rgb(255 255 255/.8)}
+.bb p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.bb small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.compose{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:8px;align-items:end;border-top:1.5px solid var(--line);padding-top:10px}
+@media(max-width:600px){.compose{grid-template-columns:1fr}}
+.bulk{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:10px;margin-bottom:12px}
+.bulk button,.bulk select{min-height:36px;font-size:14px;background:transparent;color:var(--bg);border-color:var(--bg);width:auto}
+.bulk select option{color:#000}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1.5px solid var(--line);margin:1px 4px 1px 0;white-space:nowrap}
+td input[type=checkbox],th input[type=checkbox]{width:20px;min-height:20px;margin:0}
+.cal{display:grid;gap:18px}.cal h3{font-size:16px;margin-bottom:6px}
+.ev{display:flex;gap:12px;align-items:center;border-left:6px solid var(--c);background:var(--panel);border-radius:8px;padding:10px 12px;margin-bottom:6px;width:100%;text-align:left;font-weight:400;min-height:0}
+.ev b{min-width:84px}
+.days{display:flex;flex-wrap:wrap;gap:8px}.days label{display:flex;gap:6px;align-items:center;color:var(--ink);font-weight:600;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
+.days input{width:18px;min-height:18px;margin:0}
+.lk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.lk code{background:var(--panel);padding:8px 10px;border-radius:8px;overflow-wrap:anywhere;font-size:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -104,7 +132,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
     <div class="row" style="margin:0"><span id="who" class="note" style="margin:0;align-self:center"></span><button id="out" hidden>Sign out</button><button id="addC" class="pri" hidden>Add registrant</button></div>
   </div>
   <nav id="nav" hidden>
-    <a href="#dashboard">Dashboard</a><a href="#pipeline">Pipeline</a><a href="#webinars">Webinars</a><a href="#contacts">Contacts</a><a href="#automations">Automations</a>
+    <a href="#dashboard">Dashboard</a><a href="#conversations">Conversations <span id="unread" class="badge" hidden></span></a><a href="#calendar">Calendar</a><a href="#pipeline">Opportunities</a><a href="#contacts">Contacts</a><a href="#webinars">Webinars</a><a href="#forms">Forms &amp; pages</a><a href="#automations">Automations</a>
   </nav>
 </header>
 <main id="main"><p class="note">Loading…</p></main>

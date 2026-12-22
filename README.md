@@ -4,11 +4,13 @@ A CRM for home-buyer webinars. It holds registrations, a 7-stage pipeline, and e
 
 | Folder | What it is |
 |---|---|
-| `web/` | The CRM you use in the browser: Dashboard, Pipeline, Webinars, Contacts, Automations |
+| `web/` | The CRM you use in the browser: Dashboard, Conversations, Calendar, Opportunities, Contacts, Webinars, Forms & pages, Automations |
+| `web/register.html`, `assessment.html`, `join.html`, `book.html` | The pages leads see: webinar sign-up form, pre-class assessment, personal join link (marks attendance), booking calendar |
+| `supabase/functions/public` | Serves those lead pages (no sign-in; returns nothing private) |
 | `supabase/functions/_shared/engine.js` | The automation rules: what message goes when. The browser and the server use this same file |
 | `supabase/functions/tick` | Runs every minute, moves no-shows, and sends whatever is due |
 | `supabase/functions/twilio-inbound` | Receives texts people send back: stop words, "yes" to invites, "thank you" auto-reply |
-| `supabase/functions/api` | Used by the web app to log a reply and send a test message |
+| `supabase/functions/api` | Used by the web app: log a reply, send a test, send a message from Conversations, bulk messages |
 | `supabase/migrations` | The database tables (all start with `crm_`, so they don't touch anything else in your project) |
 | `prototype/` | The original single-page prototype, kept for reference |
 
@@ -58,6 +60,10 @@ Do this in the Supabase dashboard under **Edge Functions → Secrets**. Never pu
 | `TICK_SECRET` | Make up a long random password; you'll use it again in step 4 |
 
 ### 3. Deploy the functions
+
+```bash
+supabase functions deploy public
+```
 
 ```bash
 supabase functions deploy tick

@@ -19,7 +19,7 @@ test('registration countdown: reminders before start, past ones skipped', () => 
   const start = new Date(web.start).getTime();
   const tenBefore = p.find(x => x.s.anchor === 'webinar' && x.s.off === -10 && x.s.ch === 'sms');
   assert.equal(tenBefore.at.getTime(), start - 10 * 60000);
-  assert.match(tenBefore.text, /zoom\.us\/j\/1/);
+  assert.match(tenBefore.text, /join\.html\?c=c1/); // personal tracking link, which forwards to the Zoom link
 });
 
 test('fill uses the account time zone', () => {
@@ -94,4 +94,45 @@ test('phone numbers normalize to E.164', () => {
   assert.equal(E.normalizePhone('(214) 555-0123'), '+12145550123');
   assert.equal(E.normalizePhone('whatsapp:+12145550123'), '+12145550123');
   assert.equal(E.normalizePhone('1-214-555-0123'), '+12145550123');
+});
+
+test('sign-up form: new, existing, booked and DND contacts', () => {
+  const S = E.withDefaults({}), w = { id: 'w', title: 'Class', start: new Date(Date.now() + 3 * 864e5).toISOString() }, ctx = { webinars: { w }, settings: S };
+  const n = E.registerForm(null, { first: 'Ann', phone: '2145550100', consent: true, consentText: 'ok' }, w, ctx, 1000, 'id1');
+  assert.equal(n.stage, 'reg'); assert.equal(n.id, 'id1'); assert.ok(n.tags.includes('webinar registered')); assert.equal(n.consent.at, 1000);
+  const back = E.registerForm({ ...n, stage: 'noshow', reReg: true }, { first: 'Ann' }, w, ctx, 2000);
+  assert.equal(back.stage, 'reg'); assert.equal(back.stageAt, 2000); assert.equal(back.reReg, false);
+  const bk = E.registerForm({ ...n, stage: 'booked' }, {}, w, ctx, 2000);
+  assert.equal(bk.stage, 'booked'); assert.equal(bk.keepReg, true);
+  const dn = E.registerForm({ ...n, stage: 'dnd', dnd: true }, {}, w, ctx, 2000);
+  assert.equal(dn.stage, 'dnd');
+});
+
+test('join link marks attendance only around class time', () => {
+  const start = Date.parse('2026-12-20T00:30:00Z'), w = { id: 'w', start: new Date(start).toISOString(), link: 'https://zoom' }, ctx = { webinars: { w }, settings: E.withDefaults({}) };
+  const c = { id: 'c', first: 'A', webinarId: 'w', stage: 'reg', stageAt: 0 };
+  assert.equal(E.joinLink(c, ctx, start - 2 * 3600e3), null);
+  const j = E.joinLink(c, ctx, start + 60e3);
+  assert.equal(j.stage, 'nobook'); assert.equal(j.attended, true);
+  const b = E.joinLink({ ...c, stage: 'booked' }, ctx, start);
+  assert.equal(b.stage, 'booked'); assert.equal(b.preBooked, true);
+  assert.equal(E.joinLink({ ...c, stage: 'done' }, ctx, start), null);
+  assert.ok(E.fill('{join_link}', c, ctx).endsWith('join.html?c=c'));
+});
+
+test('booking a call and open slots', () => {
+  const S = E.withDefaults({}), ctx = { webinars: {}, settings: S };
+  const b = E.bookCall({ id: 'c', first: 'A', stage: 'nobook', notes: '' }, '2026-12-22T16:00:00Z', ctx, 5);
+  assert.equal(b.stage, 'booked'); assert.equal(b.stageAt, 5); assert.match(b.notes, /Call scheduled/);
+  assert.equal(E.bookCall({ id: 'c', stage: 'closed' }, '2026-12-22T16:00:00Z', ctx).stage, 'closed');
+  const mon9 = Date.parse('2026-12-21T15:00:00Z'); // Monday 9:00 Chicago
+  const all = E.openSlots({ ...S, calendar: { ...S.calendar, notice: 0, range: 0 } }, [], mon9);
+  assert.equal(all.length, 16); assert.equal(all[0], mon9);
+  const taken = E.openSlots({ ...S, calendar: { ...S.calendar, notice: 0, range: 0 } }, [mon9 + 30 * 60e3], mon9);
+  assert.equal(taken.length, 15);
+  assert.equal(E.openSlots(S, [], Date.parse('2026-12-19T15:00:00Z')).filter(t => [0, 6].includes(new Date(t - 6 * 3600e3).getUTCDay())).length, 0);
+});
+
+test('lead stage sends nothing', () => {
+  assert.deepEqual(E.plan({ id: 'c', stage: 'lead', stageAt: 0 }, { webinars: {}, settings: E.withDefaults({}) }), []);
 });

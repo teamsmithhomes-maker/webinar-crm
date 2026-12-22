@@ -57,7 +57,7 @@ function statusText(p) {
 }
 
 /* ---------- views ---------- */
-const views = { dashboard, pipeline, webinars, contacts, automations: followups, followups };
+const views = { dashboard, conversations, calendar, pipeline, webinars, contacts, forms, automations: followups, followups };
 function view() { const v = (location.hash || '#dashboard').slice(1); return views[v] ? v : 'dashboard'; }
 let rq = 0;
 function render() {
@@ -66,16 +66,22 @@ function render() {
 }
 function draw() {
   if (mode === 'login') return;
+  const ae0 = document.activeElement;
+  if (mode === 'ready' && ae0 && main.contains(ae0) && !['q', 'cq'].includes(ae0.id) && (ae0.tagName === 'TEXTAREA' || (ae0.tagName === 'INPUT' && /^(text|search|tel|email|url|number|time|datetime-local)$/.test(ae0.type)))) { pendingDraw = true; return; }
   const v = view();
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + (v === 'followups' ? 'automations' : v));
   if (mode === 'loading') { $('#main').innerHTML = '<p class="note">Loading your pipeline…</p>'; return; }
   if (mode === 'notteam') { $('#main').innerHTML = `<h2>You're signed in, but not on the team list</h2><p>Ask the account owner to add <b>${esc(me)}</b> to the <code>crm_team</code> table in Supabase, then reload this page.</p>`; return; }
   if (mode === 'failed') { $('#main').innerHTML = '<p class="warn">Could not load your data. Check your connection and reload the page.</p>'; return; }
   const banner = S.seq.testMode !== false ? '<p class="warn"><b>Test mode is on.</b> Messages are scheduled and logged, but nothing is actually sent. Turn it off on the <a href="#automations">Automations</a> tab once Twilio and Resend are connected.</p>' : '';
-  const keep = document.activeElement && document.activeElement.id === 'q' ? document.activeElement.selectionStart : null;
+  const keepId = ae0 && ae0.id && main.contains(ae0) && /INPUT|TEXTAREA/.test(ae0.tagName) ? ae0.id : '', pos = keepId ? ae0.selectionStart : null;
   $('#main').innerHTML = banner + views[v]();
-  if (keep !== null && $('#q')) { $('#q').focus(); $('#q').setSelectionRange(keep, keep); }
+  if (keepId && $('#' + keepId)) { const el = $('#' + keepId); el.focus(); try { el.setSelectionRange(pos, pos); } catch { /* not a text field */ } }
+  const bb = $('#bubbles'); if (bb) bb.scrollTop = bb.scrollHeight;
+  const n = Object.values(S.contacts).reduce((t, c) => t + unread(c), 0);
+  $('#unread').hidden = !n; $('#unread').textContent = n;
 }
+let pendingDraw = false;
 function msgRow(p, showName) {
   return `<div class="msg"><span class="chip ${p.s.ch === 'email' ? 'em' : p.s.ch === 'team' ? 'tm' : ''}" style="--c:${SG[p.s.stage].c}${p.s.stage === 'nobook' ? ';color:#000' : ''}">${CH[p.s.ch] || 'Text'}</span><div><small>${esc(p.at ? when(p.at) : 'Waiting on ' + (p.s.anchor === 'appt' ? 'appointment time' : 'webinar date'))}${showName ? ' · <b>' + esc(p.c.first + ' ' + p.c.last) + '</b>' : ''}${esc(statusText(p))}</small></div><p>${esc(p.text.split('\n')[0])}</p></div>`;
 }
@@ -88,7 +94,7 @@ function dashboard() {
   const fails = S.msgs.filter(m => m.status === 'failed' && Date.now() - new Date(m.created_at) < 7 * 864e5);
   if (!cs.length && !Object.keys(S.webinars).length) return `<h2>Let's set up your first webinar</h2><p>Add a webinar date, then add the people who register. Every registrant gets the follow-up texts and emails from the <a href="#automations">Automations</a> tab, based on where they are in the pipeline.</p><div class="row"><a href="#webinars"><button class="pri" tabindex="-1">Add a webinar</button></a></div>`;
   return `<div class="metro">${STAGES.filter(s => !s.side).map(s => `<div class="stn" style="--c:${s.c}"><b>${n(s.id)}</b><span>${esc(s.name)}</span></div>`).join('')}</div>
-  <div class="kpis"><div><b>${cs.length}</b><span>Total registrants</span></div><div><b>${ended ? Math.round(att / ended * 100) + '%' : '–'}</b><span>Show-up rate</span></div><div><b>${att ? Math.round((n('booked') + late) / att * 100) + '%' : '–'}</b><span>Attendees who booked</span></div><div><b>${late}</b><span>Appointments held</span></div><div><b>${n('closed')}</b><span>Deals closed</span></div><div><b>${cs.filter(c => c.dnd).length}</b><span>Unsubscribed (DND)</span></div></div>
+  <div class="kpis"><div><b>${cs.length}</b><span>Total registrants</span></div><div><b>${ended ? Math.round(att / ended * 100) + '%' : '–'}</b><span>Show-up rate</span></div><div><b>${att ? Math.round((n('booked') + late) / att * 100) + '%' : '–'}</b><span>Attendees who booked</span></div><div><b>${late}</b><span>Appointments held</span></div><div><b>${n('closed')}</b><span>Deals closed</span></div><div><b>${cs.filter(c => c.dnd).length}</b><span>Unsubscribed (DND)</span></div><div><a href="#conversations" style="color:inherit;text-decoration:none"><b>${cs.reduce((t, c) => t + unread(c), 0)}</b><span>Unread replies</span></a></div></div>
   ${fails.length ? `<p class="warn"><b>${fails.length} message${fails.length > 1 ? 's' : ''} failed to send this week.</b> Latest: ${esc(fails[0].error || 'error')}</p>` : ''}
   <div class="grid2"><div>${(() => { const calls = cs.filter(c => c.stage === 'booked' && c.appt && new Date(c.appt) > new Date(Date.now() - H * 60000)).sort((a, b) => new Date(a.appt) - new Date(b.appt)).slice(0, 6); return calls.length ? `<h2>Upcoming calls</h2>${calls.map(c => `<button class="pc" data-id="${esc(c.id)}" style="margin-bottom:8px;border-left:6px solid var(--green)"><b>${esc(when(new Date(c.appt)))}</b><span>${esc(c.first + ' ' + c.last)} · ${esc(c.phone)}</span></button>`).join('')}<div style="height:20px"></div>` : ''; })()}<h2>Next webinar</h2>${next ? `<div class="card"><b style="font-size:20px">${esc(next.title)}</b><p style="margin:4px 0">${esc(when(wStart(next)))}</p><p class="note">${cs.filter(c => c.webinarId === next.id).length} registered</p></div>` : '<p class="note">No upcoming webinar. <a href="#webinars">Add one</a>.</p>'}
   <h2 style="margin-top:28px">New pre-class assessments</h2>${(() => { const as = cs.filter(c => c.assess).sort((a, b) => b.assess.at - a.assess.at).slice(0, 6); return as.length ? as.map(c => `<button class="pc" data-id="${esc(c.id)}" style="margin-bottom:8px"><b>${esc(c.first + ' ' + c.last)}</b><span>${esc([c.assess.timeline && 'Buying in ' + c.assess.timeline, c.assess.lender && 'Lender: ' + c.assess.lender, c.assess.live && 'Attending live: ' + c.assess.live].filter(Boolean).join(' · '))}</span>${c.assess.question ? `<span>Asks: ${esc(c.assess.question)}</span>` : ''}</button>`).join('') : '<p class="note">None yet. Open a contact to enter their answers.</p>'; })()}</div>
@@ -115,14 +121,211 @@ function webinars() {
   }).join('') : '<p class="note">No webinars yet.</p>'}`;
 }
 const noShows = () => Object.values(S.contacts).filter(c => c.stage === 'noshow' && !c.dnd);
-const pastLeads = w => Object.values(S.contacts).filter(c => !c.dnd && (c.stage === 'nobook' || (c.stage === 'invited' && c.webinarId !== w.id)));
+const pastLeads = w => Object.values(S.contacts).filter(c => !c.dnd && (c.stage === 'nobook' || c.stage === 'lead' || (c.stage === 'invited' && c.webinarId !== w.id)));
 
-let q = '';
-function contacts() {
+/* ---------- conversations ---------- */
+let convo = '', cq = '', cfilter = '';
+const drafts = {}, lastCh = {};
+const unread = c => { const r = c.readAt || 0; let n = 0; for (const m of S.msgs) if (m.contact_id === c.id && m.dir === 'in' && +new Date(m.created_at) > r) n++; return n; };
+function markRead(id) { const c = S.contacts[id]; if (c && unread(c)) put('contacts', { ...c, readAt: Date.now() }); }
+function conversations() {
+  const latest = new Map();
+  for (const m of S.msgs) if (m.contact_id && S.contacts[m.contact_id] && !latest.has(m.contact_id)) latest.set(m.contact_id, m);
+  if (convo && S.contacts[convo] && !latest.has(convo)) latest.set(convo, null);
+  const ql = cq.toLowerCase();
+  const list = [...latest.entries()].map(([id, m]) => ({ c: S.contacts[id], m, u: unread(S.contacts[id]) }))
+    .filter(x => (cfilter !== 'unread' || x.u) && (!ql || (x.c.first + ' ' + x.c.last + ' ' + x.c.phone + ' ' + x.c.email).toLowerCase().includes(ql)))
+    .sort((a, b) => (b.m ? +new Date(b.m.created_at) : Date.now()) - (a.m ? +new Date(a.m.created_at) : Date.now()));
+  const sel = S.contacts[convo];
+  return `<div class="inbox ${sel ? 'has' : ''}"><aside><div class="tools" style="margin:0 0 8px"><input id="cq" type="search" placeholder="Search conversations" value="${esc(cq)}"><select id="cfilter" aria-label="Show"><option value="">All</option><option value="unread" ${cfilter === 'unread' ? 'selected' : ''}>Unread</option></select></div>
+  ${list.map(x => `<button class="th ${x.c.id === convo ? 'on' : ''}" data-convo="${esc(x.c.id)}"><b>${esc(x.c.first + ' ' + x.c.last)}${x.u ? `<i>${x.u}</i>` : ''}</b><span>${esc(x.m ? (x.m.dir === 'in' ? '' : 'You: ') + x.m.body.split('\n')[0] : 'No messages yet')}</span><small>${x.m ? esc(when(new Date(x.m.created_at))) : ''}</small></button>`).join('') || '<p class="note">No conversations yet. Texts people send to your Twilio number show up here, along with every message the CRM sends.</p>'}
+  </aside><section class="thread">${sel ? threadView(sel) : '<p class="note">Choose a conversation on the left, or open a contact and tap Message.</p>'}</section></div>`;
+}
+const stLabel = m => m.dir === 'in' ? '' : ' · ' + ({ sent: 'sent', test: 'test mode, not sent', failed: 'failed' + (m.error ? ': ' + m.error : ''), pending: 'sending' }[m.status] || m.status) + ({ step: ' · automation', auto: ' · auto-reply', broadcast: ' · bulk message' }[m.kind] || '');
+function threadView(c) {
+  const ms = S.msgs.filter(m => m.contact_id === c.id).slice(0, 300).reverse();
+  const lastIn = [...ms].reverse().find(m => m.dir === 'in');
+  const ch = lastCh[c.id] || (lastIn && lastIn.channel === 'whatsapp' ? 'whatsapp' : 'sms');
+  return `<div class="tdh"><div><button class="sm" data-convo="" style="margin-bottom:6px">All conversations</button><b style="display:block;font-size:19px">${esc(c.first + ' ' + c.last)}</b><div class="note" style="margin:0">${esc(c.phone)}${c.email ? ' · ' + esc(c.email) : ''} · <span class="dot" style="--c:${SG[c.stage].c}"></span>${esc(SG[c.stage].name)}</div></div><button class="sm" data-open="${esc(c.id)}">Contact details</button></div>
+  <div class="bubbles" id="bubbles">${ms.map(m => `<div class="bb ${m.dir}"><p>${esc(m.body)}</p><small>${esc((CH[m.channel] || m.channel) + ' · ' + when(new Date(m.created_at)) + stLabel(m))}</small></div>`).join('') || '<p class="note">No messages yet.</p>'}</div>
+  ${c.dnd ? '<p class="warn">This contact is on Do not disturb, so you can\'t message them. Untick it on their contact if they ask to hear from you again.</p>'
+    : `<form id="compose" class="compose"><select id="cch" aria-label="Channel">${['sms', 'email', 'whatsapp'].map(k => `<option value="${k}" ${k === ch ? 'selected' : ''}>${CH[k]}</option>`).join('')}</select><textarea id="ctext" placeholder="${ch === 'email' ? 'Subject: your subject\n\nYour message' : 'Type a message. You can use {first}, {booking_link} and other fill-ins.'}" aria-label="Message">${esc(drafts[c.id] || '')}</textarea><button class="pri">Send</button></form>`}`;
+}
+async function sendOne(c) {
+  const text = (drafts[c.id] || '').trim(); if (!text) return $('#ctext') && $('#ctext').focus();
+  const ch = $('#cch').value; lastCh[c.id] = ch;
+  toast('Sending…');
+  const { data, error } = await sb.functions.invoke('api', { body: { action: 'send', contactId: c.id, channel: ch, text } });
+  if (error || !data) return toast('Could not send: ' + ((data && data.error) || (error && error.message) || 'error'));
+  drafts[c.id] = ''; markRead(c.id);
+  toast(data.test ? 'Logged. Test mode is on, so it was not actually sent.' : data.sent ? 'Sent' : data.skipped ? 'Not sent: no ' + (ch === 'email' ? 'email address' : 'phone number') + ' or on Do not disturb.' : 'Failed: ' + (data.error || 'error'));
+  render();
+}
+
+/* ---------- calendar ---------- */
+const WDN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const bookUrl = () => S.seq.booking || (S.seq.siteUrl ? S.seq.siteUrl + 'book.html' : '');
+function calendar() {
+  const now = Date.now(), cal = S.seq.calendar, tzv = tz();
+  const items = [
+    ...Object.values(S.contacts).filter(c => c.appt && +new Date(c.appt) > now - 2 * 864e5).map(c => ({ t: new Date(c.appt), c })),
+    ...Object.values(S.webinars).filter(w => wStart(w) && +wStart(w) > now - 2 * 864e5).map(w => ({ t: wStart(w), w })),
+  ].sort((a, b) => a.t - b.t);
+  const days = {};
+  for (const it of items) (days[E.dOnly(it.t, tzv)] ||= []).push(it);
+  return `<div class="grid2"><div><h2>Calls and webinars</h2>${items.length ? `<div class="cal">${Object.entries(days).map(([d, its]) => `<div><h3>${esc(d)}</h3>${its.map(it => it.c
+    ? `<button class="ev" data-id="${esc(it.c.id)}" style="--c:var(--green)"><b>${esc(E.tOnly(it.t, tzv))}</b><span>Call with <b style="min-width:0">${esc(it.c.first + ' ' + it.c.last)}</b> · ${esc(it.c.phone)} · ${esc(SG[it.c.stage].name)}</span></button>`
+    : `<a class="ev" href="#webinars" style="--c:var(--blue);color:inherit;text-decoration:none"><b>${esc(E.tOnly(it.t, tzv))}</b><span>Webinar: ${esc(it.w.title)} · ${Object.values(S.contacts).filter(c => c.webinarId === it.w.id).length} registered</span></a>`).join('')}</div>`).join('')}</div>` : '<p class="note">Nothing booked yet. When someone books on your booking page, or you enter a call time on a contact, it shows here.</p>'}</div>
+  <div><h2>Booking page</h2>${S.seq.booking ? `<p class="note" style="margin-top:0">Your follow-ups use your own booking link (set on the Automations tab). Clear it there to use the built-in booking page below instead.</p>` : ''}
+  <div class="lk"><code>${esc(bookUrl())}</code><button class="sm" data-copy="${esc(bookUrl())}">Copy</button><a href="${esc(bookUrl())}" target="_blank" rel="noopener"><button class="sm" tabindex="-1">Open</button></a></div>
+  <p class="note">Each lead gets their own copy of this link in texts ({booking_link}), so booking moves the right person to Attended &amp; Booked and starts the call reminders.</p>
+  <h2 style="margin-top:24px">Your availability</h2><div class="days">${WDN.map((n, i) => `<label><input type="checkbox" data-calday="${i}" ${cal.days.includes(i) ? 'checked' : ''}>${n}</label>`).join('')}</div>
+  <div class="form" style="margin-top:12px"><label>From<input id="calstart" type="time" value="${esc(cal.start)}"></label><label>Until<input id="calend" type="time" value="${esc(cal.end)}"></label>
+  <label>Call length<select id="callen">${[15, 20, 30, 45, 60].map(m => `<option value="${m}" ${+cal.length === m ? 'selected' : ''}>${m} minutes</option>`).join('')}</select></label>
+  <label>Minimum notice<select id="calnotice">${[0, 1, 2, 4, 12, 24, 48].map(h => `<option value="${h}" ${+cal.notice === h ? 'selected' : ''}>${h ? h + ' hours' : 'None'}</option>`).join('')}</select></label>
+  <label>Book up to<select id="calrange">${[7, 14, 21, 30, 60].map(d => `<option value="${d}" ${+cal.range === d ? 'selected' : ''}>${d} days ahead</option>`).join('')}</select></label></div>
+  <p class="note">Times are in your time zone (${esc(tzv.replace(/_/g, ' '))}). Booked calls block their time so nobody can double-book.</p></div></div>`;
+}
+
+/* ---------- forms & pages ---------- */
+function forms() {
+  const site = S.seq.siteUrl || '', reg = site + 'register.html';
+  const embed = `<iframe src="${reg}?embed=1" style="width:100%;min-height:760px;border:0" title="Webinar sign-up"></iframe>`;
+  const ws = Object.values(S.webinars).filter(w => wStart(w) > new Date()).sort((a, b) => wStart(a) - wStart(b));
+  return `<div class="grid2"><div>
+  <section class="stage" style="--c:var(--blue)"><h2>Webinar sign-up form</h2><p style="margin:0 0 8px">Share this link in ads, posts and your bio. Signing up adds the person to <b>Registered For Upcoming Webinar</b>, tags them, and starts the full reminder countdown. It then shows the pre-class assessment.</p>
+  <div class="lk"><code>${esc(reg)}</code><button class="sm" data-copy="${esc(reg)}">Copy</button><a href="${esc(reg)}" target="_blank" rel="noopener"><button class="sm" tabindex="-1">Open</button></a></div>
+  ${ws.length > 1 ? `<p class="note">Link for one class only:</p>${ws.map(w => `<div class="lk"><code>${esc(reg + '?w=' + w.id)}</code><button class="sm" data-copy="${esc(reg + '?w=' + w.id)}">Copy</button><span class="note" style="margin:0">${esc(when(wStart(w)))}</span></div>`).join('')}` : ''}
+  <label style="margin-top:10px">Put the form on your own website (embed code)<textarea readonly style="min-height:70px;font-family:monospace;font-size:13px">${esc(embed)}</textarea></label><button class="sm" data-copy="${esc(embed)}" style="margin-top:6px">Copy embed code</button></section>
+  <section class="stage" style="--c:var(--green)"><h2>Pre-class assessment</h2><p style="margin:0">Shown right after someone signs up. It's also in the confirmation email as {assessment_link}. Answers appear on the contact and on the dashboard.</p></section>
+  <section class="stage" style="--c:var(--amber)"><h2>Personal join link</h2><p style="margin:0">Every reminder's {join_link} is personal to that lead. When they open it from 30 minutes before class, they're marked as attended and moved to <b>Attended Webinar &amp; Did Not Book</b> on their own (or kept in Attended &amp; Booked), then sent to your Zoom link. No more marking attendance by hand. Use {zoom_link} if you want the plain meeting link.</p></section>
+  <section class="stage" style="--c:#7b61ff"><h2>Booking calendar</h2><p style="margin:0">Set your hours on the <a href="#calendar">Calendar</a> tab.</p><div class="lk"><code>${esc(bookUrl())}</code><button class="sm" data-copy="${esc(bookUrl())}">Copy</button></div></section>
+  </div><div><h2>Settings for these pages</h2>
+  <label>Web address of these pages<input id="siteUrl" type="url" value="${esc(site)}"></label><p class="note">Leave this as it is unless you move the CRM to your own domain.</p>
+  <label style="margin-top:14px">Consent text on the forms<textarea id="consent">${esc(S.seq.consent || '')}</textarea></label><p class="note">People must tick this before signing up. Twilio's texting registration asks for it, so keep the STOP wording.</p>
+  <h2 style="margin-top:24px">Fill-ins for messages</h2><p class="note" style="margin-top:0">{first} {last} {webinar} {date} {time} {join_link} {zoom_link} {replay_link} {booking_link} {assessment_link} {register_link} {appt_time} {sender} {city}</p></div></div>`;
+}
+
+/* ---------- contacts: filters, tags, bulk actions, import/export ---------- */
+let q = '', fStage = '', fTag = '', fW = '';
+const sel = new Set();
+const tagList = s => [...new Set(String(s || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean))];
+const allTags = () => [...new Set(Object.values(S.contacts).flatMap(c => c.tags || []))].sort();
+function filtered() {
   const ql = q.toLowerCase();
-  const cs = Object.values(S.contacts).filter(c => !ql || (c.first + ' ' + c.last + ' ' + c.phone + ' ' + c.email).toLowerCase().includes(ql)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  return `<div class="tools"><input id="q" type="search" placeholder="Search name, phone or email" value="${esc(q)}"><span class="note" style="margin:0">${cs.length} contacts</span></div>
-  ${cs.length ? `<table class="stack"><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Webinar</th><th>Stage</th><th>Assessment</th></tr></thead><tbody>${cs.map(c => `<tr class="click" data-id="${esc(c.id)}"><td><b>${esc(c.first + ' ' + c.last)}</b></td><td>${esc(c.phone)}</td><td>${esc(c.email)}</td><td>${esc(W(c) ? when(wStart(W(c))) : '')}</td><td><span class="dot" style="--c:${SG[c.stage].c}"></span>${esc(SG[c.stage].name)}</td><td>${c.assess ? esc(c.assess.timeline || 'Submitted') : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="note">No contacts match.</p>'}`;
+  return Object.values(S.contacts).filter(c => (!ql || (c.first + ' ' + c.last + ' ' + c.phone + ' ' + c.email + ' ' + (c.tags || []).join(' ')).toLowerCase().includes(ql))
+    && (!fStage || c.stage === fStage) && (!fTag || (c.tags || []).includes(fTag)) && (!fW || c.webinarId === fW)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+function contacts() {
+  const cs = filtered(), tags = allTags(), ws = Object.values(S.webinars).sort((a, b) => wStart(b) - wStart(a));
+  for (const id of [...sel]) if (!S.contacts[id]) sel.delete(id);
+  const allOn = cs.length && cs.every(c => sel.has(c.id));
+  return `<div class="tools"><input id="q" type="search" placeholder="Search name, phone, email or tag" value="${esc(q)}">
+  <select id="fstage" aria-label="Stage" style="width:auto"><option value="">All stages</option>${STAGES.map(s => `<option value="${s.id}" ${fStage === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+  <select id="ftag" aria-label="Tag" style="width:auto"><option value="">All tags</option>${tags.map(t => `<option ${fTag === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+  <select id="fw" aria-label="Webinar" style="width:auto"><option value="">All webinars</option>${ws.map(w => `<option value="${esc(w.id)}" ${fW === w.id ? 'selected' : ''}>${esc(when(wStart(w)))}</option>`).join('')}</select>
+  <span class="note" style="margin:0">${cs.length} contacts</span><span style="flex:1"></span><button class="sm" id="imp">Import CSV</button><button class="sm" id="exp">Export CSV</button><input type="file" id="impf" accept=".csv,text/csv" hidden></div>
+  ${sel.size ? `<div class="bulk"><b>${sel.size} selected</b><button id="bmsg">Send message</button><button id="btag">Add tag</button><button id="buntag">Remove tag</button><select id="bstage" aria-label="Move to stage"><option value="">Move to stage…</option>${STAGES.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button id="bclr">Clear</button></div>` : ''}
+  ${cs.length ? `<table class="stack"><thead><tr><th><input type="checkbox" id="selall" aria-label="Select all" ${allOn ? 'checked' : ''}></th><th>Name</th><th>Phone</th><th>Email</th><th>Stage</th><th>Tags</th><th>Added</th></tr></thead><tbody>${cs.slice(0, 500).map(c => `<tr class="click" data-id="${esc(c.id)}"><td><input type="checkbox" data-sel="${esc(c.id)}" aria-label="Select ${esc(c.first)}" ${sel.has(c.id) ? 'checked' : ''}></td><td><b>${esc(c.first + ' ' + c.last)}</b>${c.dnd ? ' <span class="tag" style="border-color:var(--red)">DND</span>' : ''}</td><td>${esc(c.phone)}</td><td>${esc(c.email)}</td><td><span class="dot" style="--c:${SG[c.stage].c}"></span>${esc(SG[c.stage].name)}</td><td>${(c.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</td><td>${esc(c.createdAt ? E.dShort(c.createdAt, tz()) : '')}${c.source ? ' · ' + esc(c.source) : ''}</td></tr>`).join('')}</tbody></table>${cs.length > 500 ? `<p class="note">Showing the newest 500. Search or filter to find others. Select all and Export still use all ${cs.length}.</p>` : ''}` : '<p class="note">No contacts match.</p>'}`;
+}
+async function putMany(list) {
+  for (const o of list) S.contacts[o.id] = o;
+  render();
+  for (let i = 0; i < list.length; i += 500) {
+    const { error } = await sb.from('crm_contacts').upsert(list.slice(i, i + 500).map(o => ({ id: o.id, phone: E.normalizePhone(o.phone) || null, email: o.email || null, stage: o.stage, dnd: !!o.dnd, data: o })));
+    if (error) return toast('Could not save: ' + error.message);
+  }
+}
+function ask(title, body, okLabel, onOk) {
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<form method="dialog" id="af"><div class="dh"><h2 style="margin:0">${esc(title)}</h2><button type="button" id="ax">Close</button></div><div class="db">${body}<div class="row"><button class="pri" id="aok">${esc(okLabel)}</button></div></div></form>`;
+  dlg.showModal(); $('#ax').onclick = () => dlg.close();
+  $('#af').onsubmit = async e => { e.preventDefault(); if ((await onOk()) !== false) dlg.close(); };
+}
+function bulkTag(remove) {
+  const ids = [...sel];
+  ask(remove ? 'Remove a tag' : 'Add a tag', `<label>Tag<input id="tg" required list="tgl" autocomplete="off"><datalist id="tgl">${allTags().map(t => `<option value="${esc(t)}">`).join('')}</datalist></label><p class="note">${ids.length} contacts</p>`, remove ? 'Remove tag' : 'Add tag', () => {
+    const t = $('#tg').value.trim().toLowerCase(); if (!t) return false;
+    const olds = ids.map(id => S.contacts[id]);
+    putMany(olds.map(c => ({ ...c, tags: remove ? (c.tags || []).filter(x => x !== t) : [...new Set([...(c.tags || []), t])] })));
+    toast(`${remove ? 'Removed' : 'Added'} "${t}" on ${ids.length} contacts`, () => putMany(olds));
+  });
+}
+function bulkMsg() {
+  const ids = [...sel], cs = ids.map(id => S.contacts[id]);
+  const count = ch => cs.filter(c => !c.dnd && (ch === 'email' ? c.email : c.phone)).length;
+  ask('Send a message', `<label>Send as<select id="bch">${['sms', 'email', 'whatsapp'].map(k => `<option value="${k}">${CH[k]}</option>`).join('')}</select></label>
+  <label style="margin-top:10px">Message<textarea id="btx" required style="min-height:140px" placeholder="Hi {first}, …"></textarea></label>
+  <p class="note">Fill-ins like {first} and {booking_link} are filled in for each person. For email, start with "Subject: …" on the first line. People on Do not disturb, or without a phone number (texts) or email address (emails), are skipped.</p>
+  <p class="note" id="bcount"></p>${S.seq.testMode !== false ? '<p class="warn">Test mode is on, so these will be logged but not actually sent.</p>' : ''}`, 'Send', async () => {
+    const ch = $('#bch').value, text = $('#btx').value.trim(); if (!text) return false;
+    $('#aok').disabled = true; toast('Sending to ' + count(ch) + ' people…');
+    const { data, error } = await sb.functions.invoke('api', { body: { action: 'broadcast', contactIds: ids, channel: ch, text } });
+    if (error || !data) { toast('Could not send: ' + ((data && data.error) || (error && error.message) || 'error')); return; }
+    toast(`${data.sent} sent, ${data.test} logged in test mode, ${data.failed} failed, ${data.skipped} skipped` + (data.error ? '. Last error: ' + data.error : ''));
+  });
+  const upd = () => { const ch = $('#bch').value; $('#bcount').textContent = `Goes to ${count(ch)} of ${ids.length} selected.`; $('#aok').textContent = `Send to ${count(ch)}`; };
+  $('#bch').onchange = upd; upd();
+}
+function bulkStage(st) {
+  const olds = [...sel].map(id => S.contacts[id]), out = [];
+  for (const c of olds) { const r = E.setStage(c, st, ctx()); if (r) out.push(r.c); }
+  if (!out.length) return;
+  putMany(out);
+  toast(`${out.length} moved to ${SG[st].name}` + (st !== 'lead' && !SG[st].stop ? '. Their follow-ups for that stage start now.' : ''), () => putMany(olds));
+}
+const csvCell = v => /[",\n]/.test(String(v ?? '')) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? '');
+function exportCsv() {
+  const cs = filtered(), rows = [['First name', 'Last name', 'Phone', 'Email', 'Stage', 'Webinar', 'Tags', 'Source', 'Deal value', 'Call time', 'DND', 'Added']];
+  for (const c of cs) rows.push([c.first, c.last, c.phone, c.email, SG[c.stage].name, W(c) ? W(c).title + ' ' + when(wStart(W(c))) : '', (c.tags || []).join(', '), c.source || '', c.value || '', c.appt ? when(new Date(c.appt)) : '', c.dnd ? 'yes' : '', c.createdAt ? new Date(c.createdAt).toISOString().slice(0, 10) : '']);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = 'contacts.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else inQ = false; } else cell += ch; }
+    else if (ch === '"') inQ = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+function importCsv(text) {
+  const rows = parseCsv(text.replace(/^\uFEFF/, ''));
+  if (rows.length < 2) return toast('That file has no rows to import.');
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  const col = (...names) => head.findIndex(h => names.some(n => h === n || h.replace(/[^a-z]/g, '') === n.replace(/[^a-z]/g, '')));
+  const ix = { first: col('first name', 'first', 'firstname', 'given name'), last: col('last name', 'last', 'lastname', 'surname'), name: col('name', 'full name', 'contact name'), phone: col('phone', 'mobile', 'mobile phone', 'phone number', 'cell'), email: col('email', 'email address', 'e-mail'), tags: col('tags', 'tag'), notes: col('notes', 'note') };
+  if (ix.phone < 0 && ix.email < 0) return toast('Could not find a Phone or Email column in that file.');
+  const byPhone = new Map(Object.values(S.contacts).filter(c => c.phone).map(c => [E.normalizePhone(c.phone), c]));
+  const byEmail = new Map(Object.values(S.contacts).filter(c => c.email).map(c => [c.email.toLowerCase(), c]));
+  const now = Date.now(), fresh = [], dupes = [];
+  for (const r of rows.slice(1)) {
+    const g = k => (ix[k] >= 0 ? (r[ix[k]] || '').trim() : '');
+    let first = g('first'), last = g('last');
+    if (!first && g('name')) { const nm = g('name').split(/\s+/); first = nm.shift(); last = nm.join(' '); }
+    const phone = g('phone'), email = g('email').toLowerCase();
+    if (!phone && !email) continue;
+    const old = (phone && byPhone.get(E.normalizePhone(phone))) || (email && byEmail.get(email));
+    const tags = tagList(g('tags'));
+    if (old) dupes.push({ old, tags }); else fresh.push({ id: crypto.randomUUID(), first: first || '', last: last || '', phone, email, notes: g('notes'), tags, createdAt: now, source: 'CSV import' });
+  }
+  const ws = Object.values(S.webinars).filter(w => wStart(w) > new Date()).sort((a, b) => wStart(a) - wStart(b));
+  ask('Import contacts', `<p>${fresh.length} new contacts found. ${dupes.length} are already in the CRM: they keep their details and only get the tags added.</p>
+  <label>Put the new contacts in<select id="ist"><option value="lead">Lead (no webinar yet): no messages are sent</option>${ws.length ? '<option value="reg">Registered For Upcoming Webinar: starts the reminder countdown</option><option value="invited">Invited (reactivation): sends the 3 invite texts</option>' : ''}</select></label>
+  ${ws.length ? `<label style="margin-top:10px">For webinar<select id="iw">${ws.map(w => `<option value="${esc(w.id)}">${esc(w.title + ' – ' + when(wStart(w)))}</option>`).join('')}</select></label>` : ''}
+  <label style="margin-top:10px">Tag them all with<input id="itag" value="imported"></label>
+  <p class="note">Only import people who agreed to hear from you. Texting people who didn't opt in breaks Twilio's rules.</p>`, `Import ${fresh.length + dupes.length}`, () => {
+    const st = $('#ist').value, wid = $('#iw') ? $('#iw').value : '', extra = tagList($('#itag').value);
+    const out = fresh.map(c => ({ ...c, tags: [...new Set([...c.tags, ...extra])], stage: st, stageAt: now, webinarId: st === 'lead' ? '' : wid }))
+      .concat(dupes.map(({ old, tags }) => ({ ...old, tags: [...new Set([...(old.tags || []), ...tags, ...extra])] })));
+    putMany(out); toast(`Imported ${fresh.length} new, updated ${dupes.length}`);
+  });
 }
 
 const TZS = [['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
@@ -163,7 +366,7 @@ function stepCtl(s, i) {
 function openContact(id, webinarId) {
   const now = Date.now(), ws = Object.values(S.webinars).sort((a, b) => wStart(a) - wStart(b));
   const upcomingW = ws.find(w => wStart(w) > new Date());
-  const c = id ? { ...S.contacts[id] } : { id: crypto.randomUUID(), first: '', last: '', phone: '', email: '', webinarId: webinarId || (upcomingW && upcomingW.id) || '', stage: 'reg', stageAt: now, createdAt: now, appt: '', notes: '' };
+  const c = id ? { ...S.contacts[id] } : { id: crypto.randomUUID(), first: '', last: '', phone: '', email: '', webinarId: webinarId || (upcomingW && upcomingW.id) || '', stage: (webinarId || upcomingW) ? 'reg' : 'lead', stageAt: now, createdAt: now, appt: '', notes: '', tags: [], source: 'Added by hand' };
   if (!c.stage) return;
   const isNew = !id, dlg = $('#dlg');
   const convo = S.msgs.filter(m => m.contact_id === c.id && (m.dir === 'in' || m.kind === 'auto' || m.status === 'sent')).sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(-10);
@@ -174,10 +377,12 @@ function openContact(id, webinarId) {
   <label>Deal value ($)<input id="fval" type="number" min="0" step="1" inputmode="decimal" value="${esc(c.value || '')}"></label>
   <label>Call / appointment time<input id="f7" type="datetime-local" value="${esc(toInput(c.appt))}"></label>
   ${isNew ? '' : `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600;align-self:center"><input type="checkbox" id="fdnd" ${c.dnd ? 'checked' : ''} style="width:22px;min-height:22px;margin:0">Do not disturb (unsubscribed)</label>`}</div>
+  <label style="margin-top:12px">Tags, separated by commas<input id="ftags" value="${esc((c.tags || []).join(', '))}"></label>
+  ${c.source || c.consent ? `<p class="note">${esc([c.source && 'Source: ' + c.source, c.consent && 'Agreed to texts and emails on ' + when(new Date(c.consent.at))].filter(Boolean).join(' · '))}</p>` : ''}
   <label style="margin-top:12px">Notes<textarea id="f8">${esc(c.notes)}</textarea></label>
   <details style="margin-top:14px" ${c.assess ? 'open' : ''}><summary style="font-weight:800;cursor:pointer;min-height:32px">Pre-class assessment ${c.assess ? '· submitted ' + esc(when(new Date(c.assess.at))) : '· not submitted'}</summary>
   <div class="form" style="margin-top:8px">${AQ.map(([k, qq, opts]) => { const v = (c.assess && c.assess[k]) || ''; return opts ? `<label>${esc(qq)}<select id="a_${k}"><option value=""></option>${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` : `<label>${esc(qq)}<textarea id="a_${k}" style="min-height:60px">${esc(v)}</textarea></label>`; }).join('')}</div></details>
-  <div class="row"><button class="pri">${isNew ? 'Add' : 'Save'}</button>${isNew ? '' : '<button type="button" id="dd">Delete</button>'}${!isNew && !c.dnd && upcomingW && !(c.stage === 'reg' && c.webinarId === upcomingW.id) ? '<button type="button" id="rereg">Re-register for next webinar</button>' : ''}${!isNew && !c.dnd && upcomingW && c.stage !== 'invited' && !(c.stage === 'reg' && c.webinarId === upcomingW.id) ? '<button type="button" id="inv">Send webinar invite</button>' : ''}</div>
+  <div class="row"><button class="pri">${isNew ? 'Add' : 'Save'}</button>${isNew ? '' : '<button type="button" id="msgc">Message</button><button type="button" id="dd">Delete</button>'}${!isNew && !c.dnd && upcomingW && !(c.stage === 'reg' && c.webinarId === upcomingW.id) ? '<button type="button" id="rereg">Re-register for next webinar</button>' : ''}${!isNew && !c.dnd && upcomingW && c.stage !== 'invited' && !(c.stage === 'reg' && c.webinarId === upcomingW.id) ? '<button type="button" id="inv">Send webinar invite</button>' : ''}</div>
   ${isNew ? '' : `<div class="card" style="margin-top:14px">${convo.length ? `<h3 style="font-size:17px;margin-bottom:6px">Conversation</h3>${convo.map(m => `<div class="msg"><span class="chip ${m.dir === 'in' ? 'em' : ''}">${m.dir === 'in' ? 'Them' : m.kind === 'auto' ? 'Auto-reply' : CH[m.channel] || 'You'}</span><div><small>${esc(when(new Date(m.created_at)))}${m.status === 'test' ? ' · test mode' : ''}</small></div><p>${esc(m.body)}</p></div>`).join('')}` : ''}
   <label style="margin-top:8px">${c.stage === 'invited' && !c.declined ? 'Did they reply to the invite somewhere else? Paste their text' : 'Log a reply they sent another way (texts to your Twilio number are logged on their own)'}<input id="reply" placeholder="Paste their text"></label><div class="row" style="margin-top:8px"><button type="button" id="logreply" class="pri">Log reply</button>${c.stage === 'invited' && !c.declined ? '<button type="button" id="saidno">Mark not interested</button>' : ''}</div></div>`}${c.stage === 'invited' && c.declined ? '<p class="note">Not interested in webinar. Invite messages stopped.</p>' : ''}
   ${isNew ? '' : `<h3 style="margin:22px 0 4px;font-size:17px">Follow-ups for this stage</h3>${plan(c).map(p => `${msgRow({ ...p, c })}<div style="text-align:right"><button type="button" class="sm" data-copy="${esc(p.text)}">Copy text</button></div>`).join('') || (c.dnd ? '<p class="note">No messages go out: this contact is on Do not disturb.</p>' : '<p class="note">No follow-ups set for this stage.</p>')}`}
@@ -187,7 +392,7 @@ function openContact(id, webinarId) {
   $('#cf').onsubmit = e => {
     e.preventDefault();
     const st = $('#f6').value;
-    const o = { ...c, first: $('#f1').value.trim(), last: $('#f2').value.trim(), phone: $('#f3').value.trim(), email: $('#f4').value.trim(), webinarId: $('#f5').value, appt: fromInput($('#f7').value), notes: $('#f8').value, value: +$('#fval').value || 0 };
+    const o = { ...c, first: $('#f1').value.trim(), last: $('#f2').value.trim(), phone: $('#f3').value.trim(), email: $('#f4').value.trim(), webinarId: $('#f5').value, appt: fromInput($('#f7').value), notes: $('#f8').value, value: +$('#fval').value || 0, tags: tagList($('#ftags').value) };
     const as = {}; for (const [k] of AQ) as[k] = $('#a_' + k).value.trim();
     if (Object.values(as).some(Boolean)) { o.assess = { ...as, at: (c.assess && c.assess.at) || Date.now() }; if (!c.assess) setTimeout(() => toast('Assessment saved. It now shows on the dashboard.'), 300); }
     if (st !== c.stage) { o.stage = st; o.stageAt = Date.now(); }
@@ -205,6 +410,7 @@ function openContact(id, webinarId) {
     put('contacts', o); dlg.close(); toast(isNew ? 'Registrant added' : 'Saved');
   };
   if (!isNew) $('#dd').onclick = () => { const old = S.contacts[c.id]; del('contacts', c.id); dlg.close(); toast('Contact deleted', () => put('contacts', old)); };
+  const mc = $('#msgc'); if (mc) mc.onclick = () => { dlg.close(); convo = c.id; markRead(c.id); location.hash = 'conversations'; render(); };
   const iv = $('#inv'); if (iv) iv.onclick = () => { const old = { ...S.contacts[c.id] }; put('contacts', E.invite(S.contacts[c.id], upcomingW, ctx())); dlg.close(); setTimeout(() => toast(c.first + ' invited to ' + when(wStart(upcomingW)), () => put('contacts', old)), 50); };
   const lr = $('#logreply'); if (lr) lr.onclick = () => { const v = $('#reply').value; if (!v.trim()) return $('#reply').focus(); dlg.close(); logReply(c, v); };
   const sn = $('#saidno'); if (sn) sn.onclick = () => { dlg.close(); logReply(c, 'no'); };
@@ -235,7 +441,18 @@ $('#tundo').onclick = () => { undoFn && undoFn(); $('#toast').style.display = 'n
 $('#addC').onclick = () => openContact();
 const main = $('#main');
 main.addEventListener('click', async e => {
+  if (e.target.matches('input[type=checkbox]')) return;
   const t = e.target.closest('button,tr.click'); if (!t) return; const d = t.dataset;
+  if ('convo' in d) { convo = d.convo; markRead(convo); return render(); }
+  if (d.open) return openContact(d.open);
+  if (d.copy) return navigator.clipboard.writeText(d.copy).then(() => toast('Copied'), () => toast('Copy blocked by the browser'));
+  if (t.id === 'imp') return $('#impf').click();
+  if (t.id === 'exp') return exportCsv();
+  if (t.id === 'bmsg') return bulkMsg();
+  if (t.id === 'btag') return bulkTag(false);
+  if (t.id === 'buntag') return bulkTag(true);
+  if (t.id === 'bclr') { sel.clear(); return render(); }
+  if (t.matches('.ev') && d.id) return openContact(d.id);
   if (t.matches('.pc') || t.matches('tr.click')) return openContact(d.id);
   if (d.mark) return setStage(d.mark, d.to);
   if (d.addto) return openContact(null, d.addto);
@@ -257,12 +474,33 @@ main.addEventListener('click', async e => {
   }
 });
 main.addEventListener('submit', e => {
+  if (e.target.id === 'compose') { e.preventDefault(); return sendOne(S.contacts[convo]); }
   if (e.target.id !== 'wf') return; e.preventDefault();
   put('webinars', { id: crypto.randomUUID(), title: $('#wt').value.trim(), start: fromInput($('#wd').value), link: $('#wl').value.trim(), replay: $('#wr').value.trim() }); toast('Webinar added');
 });
-main.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; render(); } });
+main.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'q') { q = t.value; render(); }
+  if (t.id === 'cq') { cq = t.value; render(); }
+  if (t.id === 'ctext') drafts[convo] = t.value;
+});
+main.addEventListener('focusout', () => { if (pendingDraw) setTimeout(() => { pendingDraw = false; render(); }, 300); });
 main.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.sel) { t.checked ? sel.add(t.dataset.sel) : sel.delete(t.dataset.sel); return render(); }
+  if (t.id === 'selall') { for (const c of filtered()) t.checked ? sel.add(c.id) : sel.delete(c.id); return render(); }
+  if (t.id === 'fstage') { fStage = t.value; return render(); }
+  if (t.id === 'ftag') { fTag = t.value; return render(); }
+  if (t.id === 'fw') { fW = t.value; return render(); }
+  if (t.id === 'cfilter') { cfilter = t.value; return render(); }
+  if (t.id === 'cch') { lastCh[convo] = t.value; return; }
+  if (t.id === 'bstage') { if (t.value) bulkStage(t.value); return; }
+  if (t.id === 'impf') { const f = t.files[0]; t.value = ''; if (f) f.text().then(importCsv); return; }
+  if (t.dataset.calday) { const days = [...main.querySelectorAll('[data-calday]')].filter(x => x.checked).map(x => +x.dataset.calday); return put('seq', { ...S.seq, calendar: { ...S.seq.calendar, days } }); }
+  const calk = { calstart: 'start', calend: 'end', callen: 'length', calnotice: 'notice', calrange: 'range' }[t.id];
+  if (calk) { put('seq', { ...S.seq, calendar: { ...S.seq.calendar, [calk]: /start|end/.test(calk) ? t.value : +t.value } }); return toast('Availability saved'); }
+  if (t.id === 'siteUrl') { let v = t.value.trim(); if (v && !v.endsWith('/')) v += '/'; put('seq', { ...S.seq, siteUrl: v }); return toast('Saved'); }
+  if (t.id === 'consent') { put('seq', { ...S.seq, consent: t.value.trim() }); return toast('Saved'); }
   if (t.id === 'live') {
     if (t.checked && !confirmLive()) { t.checked = false; return; }
     put('seq', { ...S.seq, testMode: !t.checked }); return toast(t.checked ? 'Live: messages will now be sent for real.' : 'Test mode on: nothing will be sent.');
@@ -341,7 +579,7 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_contacts' }, p => { if (p.eventType === 'DELETE') delete S.contacts[p.old.id]; else S.contacts[p.new.id] = { ...p.new.data, id: p.new.id }; render(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_webinars' }, p => { if (p.eventType === 'DELETE') delete S.webinars[p.old.id]; else S.webinars[p.new.id] = { ...p.new.data, id: p.new.id }; render(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_settings' }, p => { if (p.new && p.new.data) { S.seq = E.withDefaults(p.new.data); render(); } })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_messages' }, p => { if (p.eventType === 'DELETE') return; const i = S.msgs.findIndex(m => m.id === p.new.id); if (i >= 0) S.msgs[i] = p.new; else S.msgs.unshift(p.new); render(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_messages' }, p => { if (p.eventType === 'DELETE') return; const i = S.msgs.findIndex(m => m.id === p.new.id); if (i >= 0) S.msgs[i] = p.new; else S.msgs.unshift(p.new); if (p.new.dir === 'in' && p.new.contact_id === convo && view() === 'conversations' && !document.hidden) markRead(convo); render(); })
     .subscribe();
 }
 async function boot() {

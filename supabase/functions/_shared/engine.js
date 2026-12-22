@@ -7,6 +7,7 @@ export const H = 60, D = 1440; // minutes in an hour / a day
 
 export const STAGES = [
   { id: 'invited', name: 'Invited (reactivation)', c: '#ff6a3d', side: 1 },
+  { id: 'lead', name: 'Lead (no webinar yet)', c: '#5b6270', side: 1 }, // imported or added by hand; no automations
   { id: 'reg', name: 'Registered For Upcoming Webinar', c: 'var(--blue)' },
   { id: 'noshow', name: 'Did Not Attend Webinar', c: 'var(--red)' },
   { id: 'nobook', name: 'Attended Webinar & Did Not Book', c: 'var(--amber)' },
@@ -42,7 +43,7 @@ export const DEFAULT_STEPS = [
  {id:'invited-03',stage:'invited',anchor:'prev',off:D,ch:'sms',text:"Hey {first}, did you get my two last messages?\n\nThis is the last chance to grab a spot for the Free {city} Home Buyers Webinar starting {date}!\n\n🎉🏡 Don't miss out on saving thousands on your next home.\n\n👉Reply YES now to secure your seat!"},
  {id:'reg-01',stage:'reg',anchor:'stage',off:0,cond:'invitedYes',ch:'sms',text:"Awesome! I'll be sending you reminders about the event. Can't wait to see you there!"},
  {id:'reg-02',stage:'reg',anchor:'stage',off:0,cond:'reReg',ch:'sms',text:"Hi {first}, I just wanted you to know that you've automatically been re-enrolled for my next Home Buyers Class! I'll be sending you reminders of the event!"},
- {id:'reg-03',stage:'reg',anchor:'stage',off:0,ch:'email',text:"Subject: Your seat is saved! {webinar}\n\nHi {first},\n\nYour seat is saved for {webinar} on {date} at {time}.\n\nIn this free class you'll learn how much home you can afford, programs that help with your down payment, and how to negotiate the best deal in today's market.\n\nYour personal join link: {join_link}\n\nSee you there,\n{sender}"},
+ {id:'reg-03',stage:'reg',anchor:'stage',off:0,ch:'email',text:"Subject: Your seat is saved! {webinar}\n\nHi {first},\n\nYour seat is saved for {webinar} on {date} at {time}.\n\nIn this free class you'll learn how much home you can afford, programs that help with your down payment, and how to negotiate the best deal in today's market.\n\nYour personal join link: {join_link}\n\nBefore class, take the 2-minute pre-class assessment so I can answer your questions: {assessment_link}\n\nSee you there,\n{sender}"},
  {id:'reg-04',stage:'reg',anchor:'stage',off:0,ch:'sms',text:"Hi {first}, your seat is saved for {webinar} on {date} at {time}! Come with your questions - this class will save you time and money on your home purchase. - {sender}"},
  {id:'reg-05',stage:'reg',anchor:'stage',off:0,ch:'sms',text:"Here's your personal link to join the class: {join_link} Save this text so it's easy to find!"},
  {id:'reg-06',stage:'reg',anchor:'stage',off:0,ch:'whatsapp',text:"Hi {first}! You're confirmed for {webinar} on {date} at {time}. Join here: {join_link}"},
@@ -101,6 +102,12 @@ export const DEFAULT_SETTINGS = {
   timezone: 'America/Chicago',
   teamPhone: '',
   testMode: true,
+  // Where the public pages (sign-up form, join link, booking calendar) live.
+  siteUrl: 'https://teamsmithhomes-maker.github.io/webinar-crm/web/',
+  // Booking calendar: weekdays (0 = Sunday), hours, call length (minutes),
+  // minimum notice (hours) and how many days ahead people can book.
+  calendar: { days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', length: 30, notice: 4, range: 14 },
+  consent: 'I agree to receive texts and emails about this webinar and home buying. Message and data rates may apply. Reply STOP to opt out.',
   stop: ['stop', 'unsubscribe', 'wrong number', 'remove me', 'remove my number'],
   replies: [{ phrase: 'thank you', text: 'No problem, see you there!' }],
   steps: DEFAULT_STEPS,
@@ -110,6 +117,7 @@ export const DEFAULT_SETTINGS = {
 export function withDefaults(saved) {
   const s = { ...DEFAULT_SETTINGS, ...(saved || {}) };
   if (!Array.isArray(s.steps)) s.steps = DEFAULT_STEPS;
+  s.calendar = { ...DEFAULT_SETTINGS.calendar, ...(s.calendar || {}) };
   return s;
 }
 
@@ -169,13 +177,19 @@ export function normalizePhone(p) {
 export const webinarOf = (c, ctx) => (ctx.webinars || {})[c.webinarId];
 export const wStart = w => (w && w.start ? new Date(w.start) : null);
 
+/** A contact's personal link to one of the public pages, e.g. join.html?c=<id>. */
+export const link = (S, page, c) => (S && S.siteUrl && c && c.id ? S.siteUrl + page + '.html?c=' + c.id : '');
+
 export function fill(t, c, ctx) {
   const tz = tzOf(ctx), S = ctx.settings || {}, w = webinarOf(c, ctx), st = wStart(w), ap = c.appt ? new Date(c.appt) : null;
   const m = {
     first: c.first || '', last: c.last || '', phone: c.phone || '',
     webinar: w ? w.title : 'the webinar', date: st ? dOnly(st, tz) : '', time: st ? tOnly(st, tz) : '',
-    join_link: (w && w.link) || '(join link)', replay_link: (w && w.replay) || '(replay link)',
-    booking_link: S.booking || '(booking link)', city: S.city || '', sender: S.sender || 'our team',
+    join_link: link(S, 'join', c) || (w && w.link) || '(join link)', zoom_link: (w && w.link) || '(join link)',
+    replay_link: (w && w.replay) || '(replay link)',
+    booking_link: S.booking || link(S, 'book', c) || '(booking link)', assessment_link: link(S, 'assessment', c) || '(assessment link)',
+    register_link: S.siteUrl ? S.siteUrl + 'register.html' : '(registration link)',
+    city: S.city || '', sender: S.sender || 'our team',
     appt_time: ap ? when(ap, tz) : '(appointment time)',
   };
   return String(t).replace(/\{(\w+)\}/g, (x, k) => (k in m ? m[k] : x));
@@ -286,4 +300,64 @@ export function autoTransition(c, ctx, now = Date.now()) {
     return { ...c, declined: true, notes: addNote(c, 'No reply. Not interested in Webinar.') };
   }
   return null;
+}
+
+/* ---------- public pages: sign-up, join, booking ---------- */
+const BLANK = { invitedYes: false, reReg: false, attended: false, preBooked: false, keepReg: false, declined: false };
+
+/**
+ * Someone filled in the registration form. `old` is their existing contact
+ * (matched by phone or email) or null. Returns the contact to save.
+ */
+export function registerForm(old, f, w, ctx, now = Date.now(), newId = '') {
+  const when2 = when(wStart(w), tzOf(ctx));
+  const base = { first: f.first || (old && old.first) || '', last: f.last || (old && old.last) || '', phone: f.phone || (old && old.phone) || '', email: f.email || (old && old.email) || '' };
+  const tags = [...new Set([...((old && old.tags) || []), 'webinar registered'])];
+  const consent = f.consent ? { at: now, text: f.consentText || '' } : (old && old.consent);
+  if (!old) return { id: newId, ...base, ...BLANK, webinarId: w.id, stage: 'reg', stageAt: now, createdAt: now, notes: 'Registered on the sign-up form for ' + when2 + '.', source: 'Registration form', tags, consent };
+  const o = { ...old, ...base, tags, consent, notes: addNote(old, 'Registered on the sign-up form for ' + when2 + '.') };
+  if (old.dnd || LATE.includes(old.stage)) return { ...o, webinarId: w.id };
+  if (old.stage === 'booked') return { ...o, webinarId: w.id, keepReg: wStart(w) > new Date(now) };
+  return { ...o, ...BLANK, webinarId: w.id, stage: 'reg', stageAt: now };
+}
+
+/** Someone opened their personal join link. Marks them attended once the class has started (from 30 minutes before). */
+export function joinLink(c, ctx, now = Date.now()) {
+  const s = wStart(webinarOf(c, ctx));
+  if (!s || now < s.getTime() - 30 * 60000 || now > s.getTime() + 6 * H * 60000) return null;
+  if (c.stage === 'reg' || c.stage === 'noshow' || c.stage === 'invited' || (c.stage === 'booked' && !c.attended)) {
+    const r = setStage(c, 'nobook', ctx, now);
+    return r && r.c;
+  }
+  return null;
+}
+
+/** A call was booked for `appt` (ISO). Moves the contact to Attended & Booked unless they're further along. */
+export function bookCall(c, appt, ctx, now = Date.now()) {
+  const at = new Date(appt), w = webinarOf(c, ctx);
+  const o = { ...c, appt: at.toISOString(), notes: addNote(c, 'Call scheduled for ' + when(at, tzOf(ctx)) + '.') };
+  if (c.stage === 'booked' || LATE.includes(c.stage) || c.dnd) return o;
+  return { ...o, keepReg: c.stage === 'reg' && !!w && wStart(w) > new Date(now), stage: 'booked', stageAt: now };
+}
+
+const hm = s => { const [h, m] = String(s).split(':').map(Number); return [h || 0, m || 0]; };
+/**
+ * Open booking times (ms timestamps) from the calendar settings, skipping
+ * times within one call length of a call already booked (`taken`, ms).
+ */
+export function openSlots(settings, taken, now = Date.now()) {
+  const cal = { ...DEFAULT_SETTINGS.calendar, ...((settings && settings.calendar) || {}) }, tz = (settings && settings.timezone) || 'America/Chicago';
+  const len = Math.max(5, +cal.length || 30) * 60000, earliest = now + (+cal.notice || 0) * 3600000, out = [];
+  const [sh, sm] = hm(cal.start), [eh, em] = hm(cal.end);
+  for (let i = 0, n = Number.isFinite(+cal.range) ? +cal.range : 14; i <= n; i++) {
+    const p = parts(new Date(now + i * 864e5), tz);
+    if (!cal.days.includes(p.wd)) continue;
+    const end = zoned(p.y, p.m, p.d, eh, em, tz).getTime();
+    for (let t = zoned(p.y, p.m, p.d, sh, sm, tz).getTime(); t + len <= end; t += len) {
+      if (t < earliest) continue;
+      if (taken.some(x => Math.abs(x - t) < len)) continue;
+      out.push(t);
+    }
+  }
+  return out;
 }
