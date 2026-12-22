@@ -35,17 +35,51 @@ const footer = i => `<p class="mute" style="margin-top:32px;font-size:13px">${es
 const CAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#f8b916" aria-hidden="true"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm13 7H4v10h16z"/></svg>';
 const PIN = '<svg width="20" height="22" viewBox="0 0 24 24" fill="#f8b916" aria-hidden="true"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>';
 const ord = d => d + (/1[123]$/.test(d) ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[d % 10] || 'th');
+const ICON = {
+  dollar: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  check: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>',
+  trend: '<path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  home: '<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
+  team: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/>',
+};
+const ico = k => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f8b916" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const LEARN = area => [
+  ['dollar', "Navigate Today's Market", `Understand the current ${area || 'local'} real estate landscape and find opportunities others miss, even in a competitive market.`],
+  ['check', 'Get Pre-Approved Right', 'Learn exactly what lenders look for and how to position yourself for the best mortgage rates available.'],
+  ['trend', 'Specific Programs', 'Discover government incentives, rebates, and programs that could save you thousands on your purchase.'],
+  ['shield', 'Avoid Costly Mistakes', 'Discover the top mistakes buyers make and how to protect yourself from expensive pitfalls.'],
+  ['home', 'Find The Perfect Home', "Master the search process, understand what to look for, and know when you've found 'the one'."],
+  ['team', 'Build Your Dream Team', 'Know exactly who you need on your side – from agents to lawyers to inspectors – and how to choose the best.'],
+];
+const PERKS = ['Free - no cost to you', '60-minute LIVE interactive session', 'Q&A with real estate experts', "Exclusive buyer's checklist (FREE)"];
+const TICK = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f8b916"/><path d="M7 12.5l3 3 7-7" fill="none" stroke="#0b1220" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const pad2 = n => String(n).padStart(2, '0');
 async function register() {
   const i = await call('info');
-  const area = i.city || '';
+  const area = i.city || '', L = i.landing || {};
   document.title = (area ? area + ' ' : '') + 'Home Buyer LIVE Class';
   const pick = i.webinars.find(w => w.id === qs.get('w')) || i.webinars[0];
   const date = pick ? `${pick.day.replace(/(\d+)$/, (m, d) => ord(+d))} @ ${pick.time}` : 'Next class date coming soon';
   const count = pick && pick.registered >= 10 ? `Join ${pick.registered} future homeowners who've already registered` : 'Join future homeowners getting ready to buy';
+  const tests = (L.testimonials || []).filter(t => t.quote && t.name);
+  const reserve = `<a class="btn pillbtn" href="#reserve" data-go>Reserve My FREE Seat <span aria-hidden="true">↓</span></a>`;
   app.innerHTML = `<section class="hero"><div class="pill"><i></i>LIVE VIRTUAL EVENT</div>
-  <h1>${esc(area ? area + ' ' : '')}Home Buyer<br><span class="gold">LIVE Class</span></h1>
+  <h1 class="xl">${area ? esc(area) + '<br>' : ''}Home Buyer<br><span class="gold">LIVE Class</span></h1>
   <p class="lead">The step-by-step blueprint to buying a home in ${esc(area ? area + "'s" : "today's")} competitive market - without overpaying or making costly mistakes.</p>
   <div class="meta"><span>${CAL}${esc(date)}</span><span>${PIN}Online</span></div>
+  ${pick ? `<div class="count" id="count" aria-label="Time until the class starts">${['Days', 'Hours', 'Minutes', 'Seconds'].map((l, k) => `${k ? '<b class="sep">:</b>' : ''}<div><span data-u="${k}">00</span><small>${l}</small></div>`).join('')}</div>` : ''}
+  ${reserve}</section>
+  <section class="sec"><div class="tagp">What You'll Learn</div><h2 class="big">Everything You Need to <span class="gold">Become a Homeowner</span></h2><p class="lead">In just 60 minutes, you'll have a complete roadmap to buying your first home with confidence.</p>
+  <div class="learn">${LEARN(area).map(([k, t, d]) => `<div class="lc"><div class="ic">${ico(k)}</div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}</div></section>
+  ${L.hostName ? `<section class="sec alt"><div class="tagp">Meet Your Host</div><h2 class="big">Learn From a <span class="gold">Trusted Expert</span></h2>
+  <div class="host">${L.hostPhoto ? `<img src="${esc(L.hostPhoto)}" alt="${esc(L.hostName)}">` : `<div class="ph" aria-hidden="true">${esc(L.hostName.split(/\s+/).map(x => x[0]).join('').slice(0, 2))}</div>`}
+  <div><h3 class="hn">${esc(L.hostName)}</h3><p class="ht">${esc(L.hostTitle || '')}</p>${String(L.hostBio || '').split(/\n\s*\n/).map(p => `<p class="hb">${esc(p)}</p>`).join('')}</div></div></section>` : ''}
+  ${tests.length ? `<section class="sec alt"><div class="tagp">Success Stories</div><h2 class="big">Join Hundreds of <span class="gold">Happy Homeowners</span></h2>
+  <div class="tests">${tests.map(t => `<figure class="tc"><div class="stars" aria-label="5 stars">★★★★★</div><blockquote>"${esc(t.quote)}"</blockquote><figcaption>${esc(t.name)}</figcaption></figure>`).join('')}</div></section>` : ''}
+  <section class="sec join"><div class="jl"><div class="tagp">Register Now</div><h2 class="big left">Your Journey to <span class="gold">Homeownership</span> Starts Here</h2>
+  <p class="jt">This isn't just another class. It's a comprehensive masterclass designed specifically for ${esc(area || 'local')} home buyers who are serious about making their dream of homeownership a reality.</p>
+  <ul class="perks">${PERKS.map(p => `<li>${TICK}${esc(p)}</li>`).join('')}</ul></div>
   <div class="card" id="reserve"><h2>Reserve Your <span class="gold">FREE</span> Seat</h2><p class="sub">${esc(pick ? count : "Sign up and we'll let you know when the next class is scheduled")}</p>
   <form id="f">${pick && i.webinars.length > 1 ? `<select name="webinarId" aria-label="Choose a class">${i.webinars.map(w => `<option value="${esc(w.id)}" ${w.id === pick.id ? 'selected' : ''}>${esc(w.when)}</option>`).join('')}</select>` : pick ? `<input type="hidden" name="webinarId" value="${esc(pick.id)}">` : ''}
   <input name="name" required autocomplete="name" placeholder="Full Name" aria-label="Full name">
@@ -55,9 +89,17 @@ async function register() {
   <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
   <p class="err" id="e" role="alert"></p><button>${pick ? 'Save My Spot' : 'Join the Waitlist'}</button>
   <p class="fine">By submitting this form, you agree to the <a href="privacy.html" target="_blank">Privacy Policy</a> and <a href="terms.html" target="_blank">Terms of Service</a>.</p></form></div></section>
-  <section class="cta"><h2>Don't Miss This <span class="gold">FREE</span> Virtual Event</h2><p>Spots are filling up fast. Secure your seat now and take the first step toward owning your ${esc(area ? area + ' ' : '')}home.</p><a class="btn" href="#reserve">Reserve My FREE Seat Now</a></section>
-  <footer class="lp-foot">${esc(i.business || '')}${i.business ? ' · ' : ''}<a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></footer>`;
-  $('.cta .btn').onclick = e => { e.preventDefault(); $('#reserve').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#f [name=name]').focus({ preventScroll: true }), 400); };
+  <section class="cta"><h2>Don't Miss This <span class="gold">FREE</span> Virtual Event</h2><p>Spots are filling up fast. Secure your seat now and take the first step toward owning your ${esc(area ? area + ' ' : '')}home.</p><a class="btn" href="#reserve" data-go>Reserve My FREE Seat Now</a></section>
+  <footer class="lp-foot">${esc(i.business || '')}${i.business ? ' · ' : ''}<a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></footer>
+  <div class="bar" id="bar"><span class="live"><i></i>LIVE VIRTUAL EVENT</span><span class="bd">${CAL}${esc(date)}</span><a class="btn" href="#reserve" data-go>Reserve My FREE Seat <span aria-hidden="true">→</span></a></div>`;
+  for (const a of app.querySelectorAll('[data-go]')) a.onclick = e => { e.preventDefault(); $('#reserve').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('#f [name=name]').focus({ preventScroll: true }), 500); };
+  if (pick) {
+    const end = Date.parse(pick.start), u = [...app.querySelectorAll('[data-u]')];
+    const tick = () => { let s = Math.max(0, Math.floor((end - Date.now()) / 1000)); const v = [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60]; u.forEach((el, k) => (el.textContent = pad2(v[k]))); };
+    tick(); setInterval(tick, 1000);
+  }
+  const bar = $('#bar'), card = $('#reserve');
+  new IntersectionObserver(([en]) => bar.classList.toggle('off', en.isIntersecting), { threshold: 0.2 }).observe(card);
   $('#f').onsubmit = async e => {
     e.preventDefault(); const f = e.target; busy(f, true); $('#e').textContent = '';
     const d = formData(f), parts = String(d.name || '').trim().split(/\s+/);

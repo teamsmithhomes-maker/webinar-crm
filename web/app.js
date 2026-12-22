@@ -189,7 +189,7 @@ function calendar() {
 
 /* ---------- forms & pages ---------- */
 function forms() {
-  const site = S.seq.siteUrl || '', reg = site + 'register.html';
+  const site = S.seq.siteUrl || '', reg = site + 'register.html', L = S.seq.landing || {};
   const embed = `<iframe src="${reg}?embed=1" style="width:100%;min-height:760px;border:0" title="Webinar sign-up"></iframe>`;
   const ws = Object.values(S.webinars).filter(w => wStart(w) > new Date()).sort((a, b) => wStart(a) - wStart(b));
   return `<div class="grid2"><div>
@@ -205,10 +205,28 @@ function forms() {
   </div><div><h2>Your business details</h2>
   <div class="form"><label>Business name (as registered with Twilio)<input id="business" value="${esc(S.seq.business || '')}" placeholder="e.g. Smith Homes Realty LLC"></label><label>Contact email<input id="contactEmail" type="email" value="${esc(S.seq.contactEmail || '')}"></label><label>Contact phone<input id="contactPhone" type="tel" value="${esc(S.seq.contactPhone || '')}"></label></div>
   <p class="note">Shown on the forms, the texting consent and the Privacy Policy and Terms pages.</p>
+  <h2 style="margin-top:24px">Sign-up page: Meet Your Host</h2>
+  <div class="row" style="align-items:center;margin-top:0">${L.hostPhoto ? `<img src="${esc(L.hostPhoto)}" alt="" style="width:72px;height:96px;object-fit:cover;border-radius:10px">` : ''}<button class="sm" id="photoBtn">${L.hostPhoto ? 'Change photo' : 'Upload your photo'}</button>${L.hostPhoto ? '<button class="sm" id="photoRm">Remove photo</button>' : ''}<input type="file" id="hostPhotoF" accept="image/*" hidden></div>
+  <div class="form" style="margin-top:10px"><label>Host name<input data-land="hostName" value="${esc(L.hostName || '')}"></label><label>Title<input data-land="hostTitle" value="${esc(L.hostTitle || '')}"></label></div>
+  <label style="margin-top:10px">Bio (leave a blank line between paragraphs)<textarea data-land="hostBio" style="min-height:150px">${esc(L.hostBio || '')}</textarea></label>
+  <h2 style="margin-top:24px">Sign-up page: Success Stories</h2><p class="note" style="margin-top:0">Use only real reviews from real students, with their permission. Leave a quote empty to hide it.</p>
+  ${[0, 1, 2].map(k => { const t = (L.testimonials || [])[k] || {}; return `<div class="form" style="margin-top:10px;grid-template-columns:minmax(0,3fr) minmax(0,1fr)"><label>Quote ${k + 1}<textarea data-tq="${k}" style="min-height:64px">${esc(t.quote || '')}</textarea></label><label>Name<input data-tn="${k}" value="${esc(t.name || '')}"></label></div>`; }).join('')}
   <h2 style="margin-top:24px">Settings for these pages</h2>
   <label>Web address of these pages<input id="siteUrl" type="url" value="${esc(site)}"></label><p class="note">Leave this as it is unless you move the CRM to your own domain.</p>
   <label style="margin-top:14px">Texting consent on the forms<textarea id="consent" style="min-height:130px">${esc(S.seq.consent || '')}</textarea></label><p class="note">{business} is replaced with your business name. Ticking it is optional: people who don't tick it get emails but no texts or WhatsApp. Keep the frequency, rates, STOP and HELP wording, because Twilio checks for it.</p>
   <h2 style="margin-top:24px">Fill-ins for messages</h2><p class="note" style="margin-top:0">{first} {last} {webinar} {date} {time} {join_link} {zoom_link} {replay_link} {booking_link} {assessment_link} {register_link} {appt_time} {sender} {city}</p></div></div>`;
+}
+
+async function uploadPhoto(file) {
+  if (file.size > 8e6) return toast('That photo is too big. Please use one under 8 MB.');
+  toast('Uploading photo…');
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `host-${Date.now()}.${ext}`;
+  const { error } = await sb.storage.from('site').upload(path, file, { contentType: file.type || 'image/jpeg', upsert: true });
+  if (error) return toast('Could not upload: ' + error.message);
+  const url = sb.storage.from('site').getPublicUrl(path).data.publicUrl;
+  put('seq', { ...S.seq, landing: { ...S.seq.landing, hostPhoto: url } });
+  toast('Photo saved. It now shows on your sign-up page.');
 }
 
 /* ---------- contacts: filters, tags, bulk actions, import/export ---------- */
@@ -452,6 +470,8 @@ main.addEventListener('click', async e => {
   if (d.open) return openContact(d.open);
   if (d.copy) return navigator.clipboard.writeText(d.copy).then(() => toast('Copied'), () => toast('Copy blocked by the browser'));
   if (t.id === 'imp') return $('#impf').click();
+  if (t.id === 'photoBtn') return $('#hostPhotoF').click();
+  if (t.id === 'photoRm') return put('seq', { ...S.seq, landing: { ...S.seq.landing, hostPhoto: '' } });
   if (t.id === 'exp') return exportCsv();
   if (t.id === 'bmsg') return bulkMsg();
   if (t.id === 'btag') return bulkTag(false);
@@ -506,6 +526,13 @@ main.addEventListener('change', e => {
   if (calk) { put('seq', { ...S.seq, calendar: { ...S.seq.calendar, [calk]: /start|end/.test(calk) ? t.value : +t.value } }); return toast('Availability saved'); }
   if (t.id === 'siteUrl') { let v = t.value.trim(); if (v && !v.endsWith('/')) v += '/'; put('seq', { ...S.seq, siteUrl: v }); return toast('Saved'); }
   if (t.id === 'consent') { put('seq', { ...S.seq, consent: t.value.trim() || E.DEFAULT_SETTINGS.consent }); return toast('Saved'); }
+  if (t.dataset.land) { put('seq', { ...S.seq, landing: { ...S.seq.landing, [t.dataset.land]: t.value.trim() } }); return toast('Sign-up page updated'); }
+  if ('tq' in t.dataset || 'tn' in t.dataset) {
+    const k = +(t.dataset.tq ?? t.dataset.tn), ts = structuredClone(S.seq.landing.testimonials || []);
+    ts[k] = { ...(ts[k] || {}), ['tq' in t.dataset ? 'quote' : 'name']: t.value.trim() };
+    put('seq', { ...S.seq, landing: { ...S.seq.landing, testimonials: ts } }); return toast('Sign-up page updated');
+  }
+  if (t.id === 'hostPhotoF') { const f = t.files[0]; t.value = ''; if (f) uploadPhoto(f); return; }
   if (['business', 'contactEmail', 'contactPhone'].includes(t.id)) { put('seq', { ...S.seq, [t.id]: t.value.trim() }); return toast('Saved'); }
   if (t.id === 'live') {
     if (t.checked && !confirmLive()) { t.checked = false; return; }

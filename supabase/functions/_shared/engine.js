@@ -109,6 +109,16 @@ export const DEFAULT_SETTINGS = {
   calendar: { days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', length: 30, notice: 4, range: 14 },
   // Business details shown on the forms and the Privacy Policy / Terms pages.
   business: '', contactEmail: '', contactPhone: '',
+  // Sign-up page content (host, success stories). Only use testimonials from real students.
+  landing: {
+    hostName: 'Justin Smith', hostTitle: 'Real Estate Expert & Educator', hostPhoto: '',
+    hostBio: 'With over 15 years of experience in the real estate market, Justin Smith has helped hundreds of home buyers navigate the complex journey to homeownership.\n\nAs a licensed real estate broker and certified financial educator, Justin brings a unique combination of market expertise and financial literacy that has helped hundreds of students make informed buying decisions.',
+    testimonials: [
+      { quote: 'This class gave me the confidence to finally make an offer. I closed on my first house 3 months later!', name: 'Sarah M.' },
+      { quote: 'I had no idea about the first-time buyer incentives. This information alone saved me over $8,000!', name: 'Michael T.' },
+      { quote: "Incredible class. Practical, actionable advice and real strategies that work in today's market.", name: 'Jessica L.' },
+    ],
+  },
   // Texting consent wording on the forms. {business} is filled in.
   consent: 'By checking this box, I agree to receive text messages from {business} about my webinar registration, class reminders, appointment reminders and home-buying follow-ups at the number provided. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of registering.',
   stop: ['stop', 'unsubscribe', 'wrong number', 'remove me', 'remove my number'],
@@ -121,6 +131,7 @@ export function withDefaults(saved) {
   const s = { ...DEFAULT_SETTINGS, ...(saved || {}) };
   if (!Array.isArray(s.steps)) s.steps = DEFAULT_STEPS;
   s.calendar = { ...DEFAULT_SETTINGS.calendar, ...(s.calendar || {}) };
+  s.landing = { ...DEFAULT_SETTINGS.landing, ...(s.landing || {}) };
   return s;
 }
 

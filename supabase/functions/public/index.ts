@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
     const w = ctx.webinars[c.webinarId];
     return { first: c.first || '', webinar: w ? { title: w.title, when: E.when(w.start, tz) } : null, appt: c.appt ? E.when(c.appt, tz) : '', assessed: !!c.assess };
   };
-  const pageInfo = { sender: S.sender, city: S.city, timezone: tz, consent: E.consentText(S), length: S.calendar.length, business: S.business || S.sender, contactEmail: S.contactEmail, contactPhone: S.contactPhone };
+  const pageInfo = { sender: S.sender, city: S.city, timezone: tz, consent: E.consentText(S), length: S.calendar.length, business: S.business || S.sender, contactEmail: S.contactEmail, contactPhone: S.contactPhone, landing: S.landing };
 
   switch (body.action) {
     case 'info': {
@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
         const { data } = await db.from('crm_contacts').select('data->>webinarId').in('data->>webinarId', upcoming.map((w: any) => w.id));
         for (const r of (data ?? []) as any[]) counts[r.webinarId] = (counts[r.webinarId] || 0) + 1;
       }
-      return json({ ...pageInfo, webinars: upcoming.map((w: any) => ({ id: w.id, title: w.title, when: E.when(w.start, tz), day: E.dOnly(w.start, tz), time: E.tOnly(w.start, tz), registered: counts[w.id] || 0 })) });
+      return json({ ...pageInfo, webinars: upcoming.map((w: any) => ({ id: w.id, title: w.title, when: E.when(w.start, tz), start: w.start, day: E.dOnly(w.start, tz), time: E.tOnly(w.start, tz), registered: counts[w.id] || 0 })) });
     }
 
     case 'register': {
